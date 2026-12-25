@@ -15,12 +15,10 @@ const ParacetamolDose: React.FC<{weight:number;age:number}>=({weight,age})=>{
  const [prep,setPrep]=useState(2);
  const [ivDose,setIvDose]=useState(15);
  const oral=route==='oral';
- const validAge=Number.isFinite(age)&&age>=1/12&&age<18;
- const ivValid=validAge&&age>=2;
  const target=oral?dose:ivDose;
  const cap=oral?1000:weight<50?750:1000;
  const daily=Math.min(weight*(oral?75:60),oral||weight>=50?4000:3750);
- const valid=Number.isFinite(weight)&&weight>0&&(oral?validAge:ivValid);
+ const valid=Number.isFinite(weight)&&weight>0;
  const mg=Math.min(weight*target,cap);
  const concentration=[100,25,50][prep];
  return <div className="space-y-2 border border-slate-800 rounded-xl p-2">
@@ -29,7 +27,7 @@ const ParacetamolDose: React.FC<{weight:number;age:number}>=({weight,age})=>{
  {oral?<><p className="text-xs text-blue-300">{dose} mg/kg/dose · q4–6h PRN</p><input aria-label="Paracetamol dose" type="range" min={10} max={15} step={0.5} value={dose} onChange={e=>setDose(Number(e.target.value))} className="w-full accent-blue-500"/></>:<><p className="text-xs text-blue-300">{ivDose} mg/kg/dose · clinician-selected</p><input aria-label="IV paracetamol dose" type="range" min={10} max={15} step={0.5} value={ivDose} onChange={e=>setIvDose(Number(e.target.value))} className="w-full accent-blue-500"/></>}
  <div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-2xl font-black">{valid?Number(mg.toFixed(2)):'—'} mg</p>{oral&&<p className="text-lg">{valid?Number((mg/concentration).toFixed(2)):'—'} mL/dose</p>}<p className="text-xs">Daily limit: {valid?Number(daily.toFixed(1)):'—'} mg from all routes</p></div>
  <p className="text-xs text-slate-300">{oral?'Reference: 10–15 mg/kg/dose; maximum 5 doses/24 h.':'Label schedules: 12.5 mg/kg q4h or 15 mg/kg q6h; age ≥2 years. Slider is clinician-selected, not a labeled range. Use q6h for the displayed conservative daily limit (60 mg/kg/day); do not exceed applicable product limits.'}</p>
- {!valid&&<p className="text-xs text-amber-200">{!Number.isFinite(age)?'Enter age in years (decimal for infants).':!oral&&age<2?'Under 2 years: use age-specific IV fever protocol; calculation not enabled.':'Enter eligible pediatric age and positive weight.'}</p>}
+ <p className="text-xs text-amber-200">{oral?"Not for neonates; use neonatal protocol.":"For age ≥2 years only; younger children require age-specific IV protocol."}</p>
  <p className="text-xs text-slate-400">Reduce limits for hepatic risk or malnutrition; check all paracetamol-containing products. Verify actual concentration.</p>
  <a className="text-xs text-blue-400 underline" href={oral?'https://www.dir.iwk.nshealth.ca/Home/DDGDetails/91a6c239-fe7b-e911-80f2-005056b200d2?PatientPopulation=Ped':'https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=acetaminophen+injection'} target="_blank" rel="noopener noreferrer">{oral?'IWK pediatric dosing':'DailyMed acetaminophen injection'}</a>
  </div>;
@@ -69,6 +67,29 @@ const AnaphylaxisDose: React.FC<{weight:number}>=({weight})=>{
  {index!==7&&<><p className="text-xs text-blue-300">{d} {item.unit}{item.fixed?'':'/kg'}/dose · Reference: {item.min}{item.max!==item.min?'–'+item.max:''} {item.unit}{item.fixed?'':'/kg'}/dose</p>{item.max>item.min&&<input aria-label="Dose" type="range" min={item.min} max={item.max} step={index===4?0.5:0.1} value={d} onChange={e=>setChosen(Number(e.target.value))} className="w-full accent-blue-500"/>}<div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-3xl font-black">{valid?Number(result.toFixed(3)):'—'} {item.unit}</p>{index===0&&<p>{valid?Number(result.toFixed(3)):'—'} mL (1 mg/mL)</p>}{Number.isFinite(item.cap)&&<p className="text-xs">Maximum {item.cap} {item.unit}/dose</p>}</div></>}
  <p className="text-xs text-slate-300">{item.note}</p><a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">{item.ref}</a>
  </div>;
+};
+const ResusDose: React.FC<{weight:number}>=({weight})=>{
+ const [index,setIndex]=useState(0);const [dose,setDose]=useState(0.5);const [adult,setAdult]=useState('');
+ const items=[
+ ['Epinephrine IV/IO',0.01,0.01,1,'Repeat every 3–5 min; 0.1 mg/mL stock.'],
+ ['Atropine IV/IO',0.02,0.02,0.5,'Minimum 0.1 mg; may repeat once. Increased vagal tone or primary AV block.'],
+ ['Amiodarone — initial',5,5,300,'Shock-refractory VF/pVT.'],
+ ['Amiodarone — subsequent',5,5,150,'Maximum three total doses including initial dose.'],
+ ['Adenosine — first',0.1,0.1,6,'Rapid push followed immediately by saline flush.'],
+ ['Adenosine — second',0.2,0.2,12,'Rapid push followed immediately by saline flush.'],
+ ['Lidocaine IV/IO',1,1,Infinity,'Alternative to amiodarone for shock-refractory VF/pVT; verify local maximum.'],
+ ['Synchronized cardioversion — first',0.5,1,Infinity,'Synchronize; sedate if feasible without delaying treatment.'],
+ ['Synchronized cardioversion — second',2,2,Infinity,'Synchronize.'],
+ ['Defibrillation — first',2,2,Infinity,'Algorithm initial shock; guideline permits 2–4 J/kg.'],
+ ['Defibrillation — second',4,4,Infinity,'Unsynchronized shock.'],
+ ['Defibrillation — subsequent',4,10,Infinity,'Do not exceed 10 J/kg or applicable adult maximum.']
+ ] as const;
+ const [name,min,max,cap,note]=items[index];const energy=index>=7;const defib=index>=9;const d=min===max?min:Math.max(min,Math.min(max,dose));const valid=Number.isFinite(weight)&&weight>0&&(!defib||(Number.isFinite(Number(adult))&&Number(adult)>0));const result=Math.min(cap,defib?Number(adult):Infinity,Math.max(index===1?0.1:0,weight*d));
+ return <div className="bg-slate-900 p-2 rounded-xl border border-slate-800 space-y-2"><Dropdown label="Treatment" options={items.map(i=>i[0])} index={index} change={i=>{setIndex(i);setDose(items[i][1])}}/><p className="text-xs text-blue-300">Reference: {min}{max!==min?'–'+max:''} {energy?'J':'mg'}/kg · Selected: {d}</p>{min!==max&&<input aria-label="Dose" type="range" min={min} max={max} step={index===7?0.1:1} value={d} onChange={e=>setDose(Number(e.target.value))} className="w-full accent-blue-500"/>}{defib&&<label className="block text-xs text-slate-300">Applicable adult maximum (J)<input type="number" min="1" value={adult} onChange={e=>setAdult(e.target.value)} className="block w-full bg-slate-950 rounded p-2" placeholder="Device-specific maximum"/></label>}<div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-3xl font-black">{valid?Number(result.toFixed(3)):'—'} {energy?'J':'mg'}</p>{Number.isFinite(cap)&&<p className="text-xs">Maximum {cap} mg</p>}</div><p className="text-xs text-slate-300">{note}</p><a className="text-xs text-blue-400 underline" href="https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/algorithms" target="_blank" rel="noopener noreferrer">AHA/AAP PALS 2025 algorithms</a></div>;
+};
+const IbuprofenDose: React.FC<{weight:number}>=({weight})=>{
+ const [dose,setDose]=useState(10);const [prep,setPrep]=useState(0);const valid=Number.isFinite(weight)&&weight>0;const mg=Math.min(weight*dose,400);
+ return <div className="space-y-2"><Dropdown label="Preparation" options={['100 mg/5 mL','200 mg/5 mL']} index={prep} change={setPrep}/><p className="text-xs text-blue-300">Reference: 5–10 mg/kg/dose · {dose} mg/kg · q6–8h PRN</p><input aria-label="Ibuprofen dose" type="range" min={5} max={10} step={0.5} value={dose} onChange={e=>setDose(Number(e.target.value))} className="w-full accent-blue-500"/><div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-2xl font-black">{valid?Number(mg.toFixed(2)):'—'} mg</p><p>{valid?Number((mg/[20,40][prep]).toFixed(2)):'—'} mL</p><p className="text-xs">Daily limit: {valid?Math.min(weight*40,1200):'—'} mg (conservative OTC cap)</p></div><p className="text-xs text-slate-300">Routine use from 6 months; avoid significant dehydration, renal impairment or NSAID contraindications.</p><a className="text-xs text-blue-400 underline" href="https://www.rch.org.au/clinicalguide/guideline_index/Acute_pain_management/">RCH acute pain</a></div>;
 };
 const MedicationCalculator: React.FC<Props> = ({ weight, medsList, ageYears=NaN }) => {
   const [selectedMed, setSelectedMed] = useState<Medication>(medsList[0]);
@@ -180,7 +201,8 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList, ageYears=NaN 
     return 'mg/kg';
   }, [selectedMed]);
 
-  if (medsList[0]?.category==="ANAPHYLAXIS") return <AnaphylaxisDose weight={weight}/>;
+  if (medsList[0]?.name==="Epinephrine (IV/IO)") return <ResusDose weight={weight}/>;
+  if (medsList[0]?.name==="Epinephrine (IM)" || medsList[0]?.category==="ANAPHYLAXIS") return <AnaphylaxisDose weight={weight}/>;
   if (!selectedMed || !selectedPrep) return null;
 
   const name=selectedMed.name.toLowerCase();
@@ -192,7 +214,7 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList, ageYears=NaN 
   return (
     <div className="bg-slate-900 p-2 rounded-xl border border-slate-800 space-y-2 shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
        <Dropdown label="Medication" options={medsList.map(m=>m.name)} index={Math.max(0,medsList.indexOf(selectedMed))} change={i=>setSelectedMed(medsList[i])}/>
-       {selectedMed.name==="Paracetamol"?<ParacetamolDose weight={weight} age={ageYears}/>:<>
+       {selectedMed.name==="Paracetamol"?<ParacetamolDose weight={weight} age={ageYears}/>:selectedMed.name==="Ibuprofen"?<IbuprofenDose weight={weight}/>:<>
        <Dropdown label="Preparation" options={selectedMed.preparations.map(p=>p.label)} index={Math.max(0,selectedMed.preparations.indexOf(selectedPrep))} change={i=>setSelectedPrep(selectedMed.preparations[i])}/>
        {doseOptions.length > 1 && (
          <div className="flex gap-2 p-1.5 bg-slate-950 rounded-2xl border border-slate-800">
