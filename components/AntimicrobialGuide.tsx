@@ -11,6 +11,8 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
   const [data, setData] = useState<AntimicrobialGuideEntry[]>(ANTIMICROBIAL_DATA);
   const [loading, setLoading] = useState(false);
   const [search, setSearch] = useState('');
+  const [weight,setWeight]=useState('');
+  const [population,setPopulation]=useState<'pediatric'|'adult'>('pediatric');
   const [selectedSystem, setSelectedSystem] = useState<string | null>(null);
 
   useEffect(() => {
@@ -55,6 +57,7 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
             </button>
           )}
         </div>
+        <div className="flex gap-2 mt-2 items-center"><label className="text-xs text-slate-300">Weight (kg)</label><input aria-label="Dosing weight in kg" type="number" min="0.01" step="any" inputMode="decimal" value={weight} onChange={e=>setWeight(e.target.value)} className="w-24 bg-slate-950 rounded-lg p-2 text-white" placeholder="kg"/>{(['pediatric','adult'] as const).map(p=><button key={p} onClick={()=>setPopulation(p)} className={'flex-1 rounded-lg p-2 text-xs '+(population===p?'bg-blue-600 text-white':'bg-slate-800 text-slate-300')}>{p==='pediatric'?'Pedia':'Adult'}</button>)}</div>
       </div>
 
       <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
@@ -64,7 +67,7 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
               Found {filteredItems.length} matching guidelines
             </h3>
             <div className="grid gap-4">
-              {filteredItems.map((item, idx) => <DiseaseCard key={idx} item={item} />)}
+              {filteredItems.map((item, idx) => <DiseaseCard key={idx} item={item} weight={Number(weight)} population={population} />)}
             </div>
           </div>
         ) : (
@@ -97,7 +100,7 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
                   </div>
                 </div>
                 <div className="grid gap-4">
-                  {data.filter(i => i.system === selectedSystem).map((item, idx) => <DiseaseCard key={idx} item={item} />)}
+                  {data.filter(i => i.system === selectedSystem).map((item, idx) => <DiseaseCard key={idx} item={item} weight={Number(weight)} population={population} />)}
                 </div>
               </div>
             )}
@@ -108,15 +111,15 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
   );
 };
 
-const DiseaseCard: React.FC<{ item: AntimicrobialGuideEntry }> = ({ item }) => (
-  <div className="bg-slate-900 p-6 rounded-[32px] border border-slate-800 shadow-lg space-y-5 animate-in fade-in slide-in-from-bottom-2 duration-300">
+const DiseaseCard: React.FC<{ item: AntimicrobialGuideEntry;weight:number;population:"pediatric"|"adult" }> = ({ item,weight,population }) => (
+  <div className="bg-slate-900 p-3 rounded-2xl border border-slate-800 shadow-lg space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
     <div className="space-y-1">
       <h4 className="text-lg font-black text-white leading-tight uppercase tracking-tight">{item.disease}</h4>
       <p className="text-[9px] font-black text-slate-600 uppercase tracking-widest">{item.system}</p>
     </div>
     
-    {item.pediatric && (
-      <div className="space-y-3 p-4 bg-pink-500/5 border border-pink-500/10 rounded-2xl">
+    {population==="pediatric" && item.pediatric && (
+      <div className="space-y-2 p-2 bg-pink-500/5 border border-pink-500/10 rounded-2xl">
         <div className="flex items-center gap-2">
           <i className="fas fa-child text-pink-500 text-xs"></i>
           <span className="text-[10px] font-black text-pink-500 uppercase tracking-widest">Pediatric</span>
@@ -125,6 +128,7 @@ const DiseaseCard: React.FC<{ item: AntimicrobialGuideEntry }> = ({ item }) => (
            <div>
              <p className="text-[9px] font-black text-slate-500 uppercase mb-1">1st Line Regimen</p>
              <p className="text-xs text-slate-200 font-semibold leading-relaxed">{item.pediatric.firstLine}</p>
+             {item.disease==="Acute Otitis Media (AOM)"&&<AomDose weight={weight}/>}
            </div>
            {item.pediatric.secondLine && (
              <div>
@@ -136,8 +140,8 @@ const DiseaseCard: React.FC<{ item: AntimicrobialGuideEntry }> = ({ item }) => (
       </div>
     )}
 
-    {item.adult && (
-      <div className="space-y-3 p-4 bg-blue-500/5 border border-blue-500/10 rounded-2xl">
+    {population==="adult" && item.adult && (
+      <div className="space-y-2 p-2 bg-blue-500/5 border border-blue-500/10 rounded-2xl">
         <div className="flex items-center gap-2">
           <i className="fas fa-user text-blue-500 text-xs"></i>
           <span className="text-[10px] font-black text-blue-500 uppercase tracking-widest">Adult</span>
@@ -157,6 +161,7 @@ const DiseaseCard: React.FC<{ item: AntimicrobialGuideEntry }> = ({ item }) => (
       </div>
     )}
 
+    {population==="pediatric"&&item.pediatric&&item.disease!=="Acute Otitis Media (AOM)"&&<p className="text-xs text-amber-200">Reference only: automated regimen calculation pending clinical review.</p>}
     {item.remarks && (
       <div className="pt-4 border-t border-slate-800">
         <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-2">
@@ -168,4 +173,26 @@ const DiseaseCard: React.FC<{ item: AntimicrobialGuideEntry }> = ({ item }) => (
   </div>
 );
 
+const AomDose: React.FC<{weight:number}> = ({weight})=>{
+ const [dose,setDose]=useState(90);
+ const [prep,setPrep]=useState(0);
+ const [custom,setCustom]=useState('');
+ const [age,setAge]=useState('');
+ const strengths=[125,250];
+ const valid=Number.isFinite(weight)&&weight>0&&Number(age)>=6;
+ const mg=Math.min(weight*dose/2,2000);
+ const concentration=prep===2?Number(custom)/5:strengths[prep]/5;
+ const start=React.useRef<number|null>(null);
+ return <div className="bg-slate-950 rounded-xl p-3 space-y-2">
+ <label className="text-xs text-slate-300">Age (months) <input type="number" min="6" value={age} onChange={e=>setAge(e.target.value)} className="w-20 bg-slate-800 rounded p-1 text-white"/></label>
+ <p className="text-xs text-slate-300">Amoxicillin · {dose} mg/kg/day · PO q12h</p>
+ <input aria-label="Amoxicillin daily dose" type="range" min={80} max={90} step={1} value={dose} onChange={e=>setDose(Number(e.target.value))} className="w-full accent-blue-600"/>
+ <div className="flex items-center bg-blue-950/30 rounded-xl" onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null)return;const dx=e.changedTouches[0].clientX-start.current;start.current=null;if(Math.abs(dx)>30)setPrep(p=>Math.max(0,Math.min(2,p+(dx<0?1:-1))))}}><button aria-label="Previous preparation" disabled={prep===0} onClick={()=>setPrep(p=>p-1)} className="p-3 text-blue-400">‹</button><span className="flex-1 text-center text-xs text-white">{prep===2?'Custom':strengths[prep]+' mg/5 mL'}</span><button aria-label="Next preparation" disabled={prep===2} onClick={()=>setPrep(p=>p+1)} className="p-3 text-blue-400">›</button></div>
+ {prep===2&&<label className="text-xs text-slate-300">Actual mg per 5 mL <input type="number" min="0" value={custom} onChange={e=>setCustom(e.target.value)} className="w-24 bg-slate-800 p-2 rounded"/></label>}
+ <div className="bg-blue-600 rounded-xl p-3 text-center text-white"><p className="text-xs">Every 12 hours</p><p className="text-2xl font-black">{valid?Number(mg.toFixed(2)):'—'} mg</p><p className="text-lg">{valid&&concentration>0&&Number.isFinite(concentration)?Number((mg/concentration).toFixed(2)):'—'} mL/dose</p>{valid&&<p className="text-xs">{Number((mg*2).toFixed(2))} mg/day · AAP cap 2000 mg/dose</p>}</div>
+ <p className="text-xs text-amber-200">For children 6 months or older with uncomplicated AOM when antibiotics indicated. Verify renal function, allergy, actual formulation and local maximum. Duration depends on age and severity. UCSF uses a lower maximum of 1000 mg/dose.</p>
+ <a className="text-xs text-blue-400 underline" href="https://eqipp.aap.org/File%20Library/Courses/Antibiotics/FlowchartAOM.pdf" target="_blank" rel="noopener noreferrer">AAP AOM dosing reference</a>
+ <p className="text-xs text-slate-400">Alternative co-amoxiclav calculation pending formulation-specific review.</p>
+ </div>;
+};
 export default AntimicrobialGuide;
