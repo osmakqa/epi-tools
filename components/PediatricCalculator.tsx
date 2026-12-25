@@ -14,7 +14,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
   const [category, setCategory] = useState<string>('PEDIA');
   const [subCat, setSubCat] = useState<PediaSubCategory>('COMMON');
   const [weight, setWeight] = useState<number>(0);
-  const [age, setAge] = useState<string>("");
+
 
   useEffect(() => {
     // If a deep link is active and it's a general calc (implied if initialDeepLink exists here)
@@ -92,7 +92,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
 
           <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-2 pb-4">
             <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800 shadow-xl">
-              <div className="grid grid-cols-2 gap-2">
+              <div className="grid grid-cols-1 gap-2">
                 <div className="relative">
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1 px-1">Weight (kg)</label>
                   <input 
@@ -104,17 +104,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                   />
                   <div className="absolute right-2 bottom-2 text-xs font-bold text-blue-500/50 pointer-events-none uppercase">KG</div>
                 </div>
-                <div className="relative">
-                  <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1 px-1">Age (yrs)</label>
-                  <input 
-                    type="number" 
-                    value={age} 
-                    onChange={e => setAge(e.target.value)} 
-                    className="w-full bg-blue-950/20 border-2 border-blue-900/30 rounded-lg px-2 py-1.5 text-xl font-black text-white focus:border-blue-500 outline-none transition-all shadow-inner" 
-                    placeholder="0" 
-                  />
-                  <div className="absolute right-2 bottom-2 text-xs font-bold text-blue-500/50 pointer-events-none uppercase">YRS</div>
-                </div>
+
               </div>
             </div>
 
@@ -234,7 +224,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
             )}
 
             {subCat !== 'IVF' && (
-              <MedicationCalculator key={subCat} weight={weight} ageYears={age.trim()===""?NaN:Number(age)} medsList={medsList} />
+              <MedicationCalculator key={subCat} weight={weight} medsList={medsList} />
             )}
           </div>
         </>
