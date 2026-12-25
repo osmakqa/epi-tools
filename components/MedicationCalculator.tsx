@@ -34,6 +34,26 @@ const ParacetamolDose: React.FC<{weight:number;age:number}>=({weight,age})=>{
  <a className="text-xs text-blue-400 underline" href={oral?'https://www.dir.iwk.nshealth.ca/Home/DDGDetails/91a6c239-fe7b-e911-80f2-005056b200d2?PatientPopulation=Ped':'https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=acetaminophen+injection'} target="_blank" rel="noopener noreferrer">{oral?'IWK pediatric dosing':'DailyMed acetaminophen injection'}</a>
  </div>;
 };
+const AnaphylaxisDose: React.FC<{weight:number}>=({weight})=>{
+ const [index,setIndex]=useState(0);
+ const [chosen,setChosen]=useState(1);
+ const items=[
+ {name:'Epinephrine IM — first line',min:0.01,max:0.01,cap:0.5,unit:'mg',note:'IM anterolateral thigh; repeat after 5 minutes if needed. Use 1 mg/mL stock.',ref:'RCH anaphylaxis',url:'https://www.rch.org.au/clinicalguide/guideline_index/Anaphylaxis/'},
+ {name:'Diphenhydramine IV — adjunct',min:1,max:1,cap:50,unit:'mg',note:'Persistent skin symptoms only after stabilization. Slow IV; sedation and hypotension risk.',ref:"Children’s Colorado pathway",url:'https://www.childrenscolorado.org/globalassets/healthcare-professionals/clinical-pathways/anaphylaxis_external.pdf'},
+ {name:'Hydrocortisone IV — adjunct',min:5,max:5,cap:200,unit:'mg',note:'Not routine initial treatment; consider concomitant asthma or persistent bronchospasm.',ref:'ASCIA anaphylaxis',url:'https://allergy.org.au/hp/anaphylaxis/acute-management-guidelines/'},
+ {name:'Methylprednisolone IV — adjunct',min:1,max:2,cap:125,unit:'mg',note:'Not routine; alternative to hydrocortisone, not in combination.',ref:'Anaphylaxis management review',url:'https://pmc.ncbi.nlm.nih.gov/articles/PMC11250555/'},
+ {name:'Salbutamol nebulization — adjunct',min:2.5,max:5,cap:5,unit:'mg',fixed:true,note:'Persistent bronchospasm after IM epinephrine; select dose per age and local asthma protocol.',ref:'RCH anaphylaxis',url:'https://www.rch.org.au/clinicalguide/guideline_index/Anaphylaxis/'},
+ {name:'Epinephrine nebulization — adjunct',min:5,max:5,cap:5,unit:'mg',fixed:true,note:'Upper airway obstruction; does not replace IM epinephrine.',ref:'ASCIA anaphylaxis',url:'https://allergy.org.au/hp/anaphylaxis/acute-management-guidelines/'},
+ {name:'Isotonic crystalloid bolus',min:10,max:10,cap:Infinity,unit:'mL',note:'Circulatory compromise; reassess after each bolus.',ref:'RCUK anaphylaxis',url:'https://www.resus.org.uk/library/additional-guidance/guidance-anaphylaxis/emergency-treatment'},
+ {name:'Epinephrine IV infusion — refractory',min:0,max:0,cap:0,unit:'',note:'Dedicated monitored infusion protocol required; no IV bolus or pump rate calculated here.',ref:'ASCIA refractory anaphylaxis',url:'https://allergy.org.au/hp/anaphylaxis/acute-management-guidelines/'}
+ ];
+ const item=items[index];const d=item.min===item.max?item.min:Math.max(item.min,Math.min(item.max,chosen));const valid=Number.isFinite(weight)&&weight>0&&index!==7;const result=Math.min(item.cap,item.fixed?d:weight*d);
+ return <div className="bg-slate-900 p-2 rounded-xl border border-slate-800 space-y-2">
+ <Dropdown label="Treatment" options={items.map(i=>i.name)} index={index} change={i=>{setIndex(i);setChosen(items[i].min)}}/>
+ {index!==7&&<><p className="text-xs text-blue-300">{d} {item.unit}{item.fixed?'':'/kg'}/dose · Reference: {item.min}{item.max!==item.min?'–'+item.max:''} {item.unit}{item.fixed?'':'/kg'}/dose</p>{item.max>item.min&&<input aria-label="Dose" type="range" min={item.min} max={item.max} step={index===4?0.5:0.1} value={d} onChange={e=>setChosen(Number(e.target.value))} className="w-full accent-blue-500"/>}<div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-3xl font-black">{valid?Number(result.toFixed(3)):'—'} {item.unit}</p>{index===0&&<p>{valid?Number(result.toFixed(3)):'—'} mL (1 mg/mL)</p>}{Number.isFinite(item.cap)&&<p className="text-xs">Maximum {item.cap} {item.unit}/dose</p>}</div></>}
+ <p className="text-xs text-slate-300">{item.note}</p><a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">{item.ref}</a>
+ </div>;
+};
 const MedicationCalculator: React.FC<Props> = ({ weight, medsList, ageYears=NaN }) => {
   const [selectedMed, setSelectedMed] = useState<Medication>(medsList[0]);
   const [selectedPrep, setSelectedPrep] = useState<DrugPreparation>(medsList[0]?.preparations[0]);
@@ -144,6 +164,7 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList, ageYears=NaN 
     return 'mg/kg';
   }, [selectedMed]);
 
+  if (medsList[0]?.category==="ANAPHYLAXIS") return <AnaphylaxisDose weight={weight}/>;
   if (!selectedMed || !selectedPrep) return null;
 
   const name=selectedMed.name.toLowerCase();
