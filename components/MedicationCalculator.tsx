@@ -66,8 +66,14 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
     setDoseRangeVal(sliderConfig.min);
   }, [selectedMed, doseType, sliderConfig.min, sliderConfig.max]);
 
+  const reviewed: Record<string,{min:number;max:number;cap:number;note:string}> = {
+    'Epinephrine (IV/IO)':{min:0.01,max:0.01,cap:1,note:'Cardiac arrest IV/IO; repeat every 3–5 min. AHA 2025.'},
+    'Epinephrine (IM)':{min:0.01,max:0.01,cap:0.5,note:'Anaphylaxis IM lateral thigh; repeat after 5 min if needed. RCH.'},
+    'Amiodarone (Arrest)':{min:5,max:5,cap:300,note:'Initial shock-refractory VF/pVT dose only. Subsequent doses max 150 mg. AHA 2025.'},
+  };
+  const verified=reviewed[selectedMed.name];
   const calcDose = useMemo(() => {
-    if (!Number.isFinite(weight) || weight <= 0 || !selectedPrep) return 0;
+    if (!verified || !Number.isFinite(weight) || weight <= 0 || !selectedPrep || doseRangeVal!==verified.min || !selectedMed.preparations.includes(selectedPrep)) return NaN;
     
     const totalDailyMg = weight * doseRangeVal;
     
@@ -81,13 +87,14 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
     let singleDoseMg = totalDailyMg / divisor;
 
     // Apply max dose capping
+    singleDoseMg=Math.min(singleDoseMg,verified.cap);
     if (selectedMed.maxDose && singleDoseMg > selectedMed.maxDose) {
       singleDoseMg = selectedMed.maxDose;
     }
 
     if (selectedPrep?.isIV) return singleDoseMg;
     return singleDoseMg / selectedPrep.value;
-  }, [weight, doseRangeVal, selectedPrep, doseType, selectedMed]);
+  }, [weight, doseRangeVal, selectedPrep, doseType, selectedMed, verified]);
 
   const doseOptions = useMemo(() => {
     if (!selectedMed) return [];
@@ -151,21 +158,21 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
           />}
        </div>
 
-       <p className="text-[10px] text-slate-400">Configured range: {sliderConfig.min}{sliderConfig.max!==sliderConfig.min?'–'+sliderConfig.max:''} {doseUnitDisplay}{doseType.startsWith('q')?'/day':''}. Not a validated reference range.</p>
+       <p className="text-[10px] text-slate-400">{verified?`Reference dose: ${verified.min} mg/kg/dose · max ${verified.cap} mg/dose`:`Configured range: ${sliderConfig.min}${sliderConfig.max!==sliderConfig.min?'–'+sliderConfig.max:''} ${doseUnitDisplay}${doseType.startsWith('q')?'/day':''} (review pending)`}</p>
        <div className="bg-blue-600 p-2 rounded-xl text-center shadow-2xl shadow-blue-600/30 relative overflow-hidden">
           <p className="text-[10px] font-black text-blue-100 uppercase tracking-widest mb-1 opacity-80">
             {doseType.startsWith('q') ? `Give every ${doseType.substring(1)} hours (${doseType.toUpperCase()})` : 'Administer Dose'}
           </p>
           <div className="flex items-baseline justify-center gap-2">
-            <span className="text-3xl font-black text-white tracking-tighter">{weight>0&&Number.isFinite(weight)?calcDose.toFixed(2):"—"}</span>
+            <span className="text-3xl font-black text-white tracking-tighter">{Number.isFinite(calcDose)?calcDose.toFixed(2):"—"}</span>
             <span className="text-2xl font-black text-blue-200">{selectedPrep.isIV ? unitDisplay : 'mL'}</span>
           </div>
           <div className="mt-2 pt-2 border-t border-blue-500/50 flex flex-col justify-center gap-1 text-[10px] font-black text-blue-100/70">
-              {doseType.startsWith('q') && <span>Total Daily: {(weight * doseRangeVal).toFixed(1)}{unitDisplay}</span>}
-              {selectedMed.maxDose && <span>Max Cap: {selectedMed.maxDose}{unitDisplay}</span>}
+              {verified && Number.isFinite(calcDose) && doseType.startsWith('q') && <span>Total Daily: {(weight * doseRangeVal).toFixed(1)}{unitDisplay}</span>}
+              {verified && <span>Max Cap: {verified.cap} mg</span>}{verified && Number.isFinite(calcDose) && <span>{(calcDose/selectedPrep.value).toFixed(2)} mL of selected stock</span>}
           </div>
        </div>
-       <p className="text-xs text-amber-200">Legacy dosing not fully clinically validated. Verify age, route, indication, units and maximum dose before use.</p>
+       <p className="text-xs text-slate-300">{verified?verified.note:"Calculation unavailable: regimen-specific review pending."}</p>
        <a href={reference[1]} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">{reference[0]}</a>
     </div>
   );
