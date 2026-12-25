@@ -2,6 +2,10 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Medication, DrugPreparation } from '../types';
 
+const SwipePicker: React.FC<{label:string;options:string[];index:number;change:(i:number)=>void}> = ({label,options,index,change})=>{
+ const start=React.useRef<number|null>(null);
+ return <div><p className="text-[10px] font-black text-slate-400 uppercase mb-1">{label}</p><div className="flex items-center bg-blue-950/30 border border-blue-900/40 rounded-xl min-h-[44px]" onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null)return;const dx=e.changedTouches[0].clientX-start.current;start.current=null;if(Math.abs(dx)>30)change(Math.max(0,Math.min(options.length-1,index+(dx<0?1:-1))))}}><button type="button" aria-label={'Previous '+label} disabled={index===0} onClick={()=>change(index-1)} className="p-3 text-blue-400 disabled:opacity-25">‹</button><span className="flex-1 text-center text-sm font-black text-white" aria-live="polite">{options[index]}</span><button type="button" aria-label={'Next '+label} disabled={index===options.length-1} onClick={()=>change(index+1)} className="p-3 text-blue-400 disabled:opacity-25">›</button></div></div>;
+};
 interface Props {
   weight: number;
   medsList: Medication[];
@@ -66,7 +70,7 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
   }, [sliderConfig.min, sliderConfig.max]);
 
   const calcDose = useMemo(() => {
-    if (!weight || !selectedPrep) return 0;
+    if (!Number.isFinite(weight) || weight <= 0 || !selectedPrep) return 0;
     
     const totalDailyMg = weight * doseRangeVal;
     
@@ -113,42 +117,9 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
   if (!selectedMed || !selectedPrep) return null;
 
   return (
-    <div className="bg-slate-900 p-6 rounded-[32px] border border-slate-800 space-y-6 shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-       <div className="space-y-4">
-         <div className="space-y-1">
-           <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest px-1">Select Medication</label>
-           <div className="relative">
-             <select 
-               value={selectedMed.name} 
-               onChange={e => { 
-                 const m = medsList.find(x => x.name === e.target.value); 
-                 if(m) setSelectedMed(m); 
-               }} 
-               className="w-full bg-blue-950/30 border-2 border-blue-900/40 rounded-2xl p-4 font-black text-lg text-white appearance-none focus:border-blue-500 outline-none shadow-inner transition-all"
-             >
-               {medsList.map(m => <option key={m.name} value={m.name} className="bg-slate-900">{m.name}</option>)}
-             </select>
-             <i className="fas fa-chevron-down absolute right-4 top-1/2 -translate-y-1/2 text-blue-500 pointer-events-none"></i>
-           </div>
-         </div>
-         <div className="space-y-1">
-           <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest px-1">Preparation</label>
-           <div className="relative">
-             <select 
-               value={selectedPrep.label} 
-               onChange={e => { 
-                 const p = selectedMed.preparations.find(x => x.label === e.target.value); 
-                 if(p) setSelectedPrep(p); 
-               }} 
-               className="w-full bg-blue-950/30 border-2 border-blue-900/20 rounded-xl p-3 text-sm font-bold text-slate-200 outline-none focus:border-blue-500 transition-all shadow-inner"
-             >
-               {selectedMed.preparations.map(p => <option key={p.label} value={p.label} className="bg-slate-900">{p.label}</option>)}
-             </select>
-             <i className="fas fa-chevron-down absolute right-3 top-1/2 -translate-y-1/2 text-blue-500 pointer-events-none text-xs"></i>
-           </div>
-         </div>
-       </div>
-
+    <div className="bg-slate-900 p-3 rounded-3xl border border-slate-800 space-y-3 shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+       <SwipePicker label="Medication" options={medsList.map(m=>m.name)} index={Math.max(0,medsList.indexOf(selectedMed))} change={i=>setSelectedMed(medsList[i])}/>
+       <SwipePicker label="Preparation" options={selectedMed.preparations.map(p=>p.label)} index={Math.max(0,selectedMed.preparations.indexOf(selectedPrep))} change={i=>setSelectedPrep(selectedMed.preparations[i])}/>
        {doseOptions.length > 1 && (
          <div className="flex gap-2 p-1.5 bg-slate-950 rounded-2xl border border-slate-800">
             {doseOptions.map(opt => (
@@ -159,13 +130,13 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
          </div>
        )}
 
-       <div className="space-y-4 bg-slate-950 p-5 rounded-3xl border border-slate-800">
+       <div className="space-y-2 bg-slate-950 p-3 rounded-2xl border border-slate-800">
          <div className="flex justify-between items-center">
            <span className="text-xs font-black text-slate-200 uppercase tracking-tight">
-             {doseType.startsWith('q') ? 'DAILY DOSE' : 'DOSE'}: <span className="text-blue-400 font-black">{doseRangeVal}</span> <span className="text-[10px] text-slate-500">{doseUnitDisplay}</span>
+             {doseType.startsWith('q') ? 'DAILY DOSE' : 'DOSE'}: <span className="text-blue-400 font-black">{doseRangeVal}</span> <span className="text-[10px] text-slate-500">{doseUnitDisplay}{doseType.startsWith("q")?"/day":""}</span>
            </span>
          </div>
-         <input 
+         {sliderConfig.min!==sliderConfig.max&&<input 
             type="range" 
             min={sliderConfig.min} 
             max={sliderConfig.max} 
@@ -174,18 +145,18 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
             onChange={e => setDoseRangeVal(Number(e.target.value))} 
             className="w-full h-2 bg-blue-950/40 rounded-lg appearance-none cursor-pointer accent-blue-600 active:accent-blue-500" 
             disabled={sliderConfig.min === sliderConfig.max} 
-          />
+          />}
        </div>
 
-       <div className="bg-blue-600 p-8 rounded-[40px] text-center shadow-2xl shadow-blue-600/30 relative overflow-hidden">
+       <div className="bg-blue-600 p-4 rounded-3xl text-center shadow-2xl shadow-blue-600/30 relative overflow-hidden">
           <p className="text-[10px] font-black text-blue-100 uppercase tracking-widest mb-1 opacity-80">
             {doseType.startsWith('q') ? `Give every ${doseType.substring(1)} hours (${doseType.toUpperCase()})` : 'Administer Dose'}
           </p>
           <div className="flex items-baseline justify-center gap-2">
-            <span className="text-6xl font-black text-white tracking-tighter">{calcDose.toFixed(2)}</span>
+            <span className="text-4xl font-black text-white tracking-tighter">{weight>0&&Number.isFinite(weight)?calcDose.toFixed(2):"—"}</span>
             <span className="text-2xl font-black text-blue-200">{selectedPrep.isIV ? unitDisplay : 'mL'}</span>
           </div>
-          <div className="mt-4 pt-4 border-t border-blue-500/50 flex flex-col justify-center gap-1 text-[10px] font-black text-blue-100/70">
+          <div className="mt-2 pt-2 border-t border-blue-500/50 flex flex-col justify-center gap-1 text-[10px] font-black text-blue-100/70">
               {doseType.startsWith('q') && <span>Total Daily: {(weight * doseRangeVal).toFixed(1)}{unitDisplay}</span>}
               {selectedMed.maxDose && <span>Max Cap: {selectedMed.maxDose}{unitDisplay}</span>}
           </div>
