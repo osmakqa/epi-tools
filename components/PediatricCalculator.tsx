@@ -42,7 +42,6 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
   };
   const [dehydrationSeverity, setDehydrationSeverity] = useState<DehydrationSeverity>('moderate');
   const [dehydrationPercent, setDehydrationPercent] = useState<number>(7);
-  const [priorBolus, setPriorBolus] = useState<number>(0);
 
   const selectDehydrationSeverity = (severity: DehydrationSeverity) => {
     setDehydrationSeverity(severity);
@@ -55,21 +54,19 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
     const maintRate = maintVol / 24;
     // % dehydration is a proportion of body weight: 1% = 10 mL/kg.
     const estimatedDeficit = weight * dehydrationPercent * 10;
-    // Deduct only volumes confirmed by the treating clinician as contributing to deficit correction.
-    const countedBolus = Math.min(estimatedDeficit, Math.max(0, Number.isFinite(priorBolus) ? priorBolus : 0));
-    const remainingDeficit = Math.max(0, estimatedDeficit - countedBolus);
+    const remainingDeficit = estimatedDeficit;
     // For a conservative first-day illustration, replace no more than 5% over 24 h.
     const firstDayDeficit = Math.min(remainingDeficit, weight * 50);
     return {
       maintenance: { vol: maintVol, rate: maintRate },
-      estimatedDeficit, countedBolus, remainingDeficit, firstDayDeficit,
+      estimatedDeficit, remainingDeficit, firstDayDeficit,
       // Traditional regimen: equal halves of residual deficit over first 8 and next 16 hours.
       traditional8: maintRate + remainingDeficit / 16,
       traditional16: maintRate + remainingDeficit / 32,
       mild24: maintRate + remainingDeficit / 24,
       staged24: maintRate + firstDayDeficit / 24
     };
-  }, [weight, dehydrationPercent, priorBolus]);
+  }, [weight, dehydrationPercent]);
 
   return (
     <div className="flex flex-col h-full bg-slate-950 font-sans">
@@ -134,7 +131,6 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                       <p className="text-[10px] text-slate-400 font-bold">{ivfResults.maintenance.vol.toFixed(0)} mL/day</p>
                     </div>
                   </div>
-                  <p className="mt-2 text-[10px] text-slate-400">Full maintenance is a calculation, not necessarily the appropriate prescription for an unwell child.</p>
                 </div>
 
                 <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800 space-y-2 shadow-xl">
@@ -182,27 +178,8 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                     </div>
                     <p className="mt-2 text-[10px] text-slate-500">Severity estimates vary by age and condition; confirm clinically and reassess.</p>
                   </div>
-                  <div>
-                    <label htmlFor="ivf-prior-bolus" className="block text-[10px] font-black text-slate-400 uppercase mb-1">Prior bolus counted toward deficit (mL)</label>
-                    <input
-                      id="ivf-prior-bolus"
-                      type="number"
-                      min="0"
-                      step="10"
-                      value={priorBolus || ''}
-                      onChange={e => setPriorBolus(Math.max(0, Number(e.target.value) || 0))}
-                      placeholder="0"
-                      className="w-full bg-blue-950/30 border-2 border-blue-900/20 rounded-xl p-3 text-sm font-bold text-slate-200 outline-none focus:border-blue-500 transition-all shadow-inner"
-                    />
-                    <p className="mt-2 text-[10px] text-amber-300">Only deduct fluid the treating clinician determines should count toward deficit correction. Shock resuscitation and subsequent replacement must be reassessed separately.</p>
-                  </div>
                   <div className="pt-3 border-t border-slate-800 space-y-2 text-sm">
                     <div className="flex justify-between gap-2"><span className="text-slate-400">Estimated deficit</span><span className="font-black text-white">{ivfResults.estimatedDeficit.toFixed(0)} mL</span></div>
-                    <div className="flex justify-between gap-2"><span className="text-slate-400">Counted prior fluid</span><span className="font-black text-slate-300">−{ivfResults.countedBolus.toFixed(0)} mL</span></div>
-                    <div className="flex justify-between gap-2"><span className="text-slate-300 font-bold">Remaining estimated deficit</span><span className="font-black text-blue-300">{ivfResults.remainingDeficit.toFixed(0)} mL</span></div>
-                    {priorBolus > ivfResults.estimatedDeficit && (
-                      <p className="text-[10px] text-amber-300">Entered fluid exceeds the estimated deficit; deduction is capped at the estimated deficit.</p>
-                    )}
                   </div>
                 </div>
 
@@ -210,14 +187,13 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                   <div className="bg-emerald-900/10 p-2.5 rounded-xl border border-emerald-500/20 space-y-2">
                     <p className="text-[10px] text-emerald-400 font-black uppercase">Mild dehydration · 24-hour illustration</p>
                     <p className="text-2xl font-black text-emerald-300">{ivfResults.mild24.toFixed(1)} <span className="text-sm">mL/hr</span></p>
-                    <p className="text-[10px] text-slate-400">Full maintenance + remaining calculated deficit / 24 h. Prefer oral or NG rehydration when clinically appropriate.</p>
+                    <p className="text-[10px] text-slate-400">Full maintenance + estimated deficit / 24 h. Prefer oral or NG rehydration when clinically appropriate.</p>
                   </div>
                 )}
 
                 {dehydrationSeverity === 'moderate' && (
                   <div className="bg-orange-900/10 p-2.5 rounded-xl border border-orange-500/20 space-y-3">
                     <p className="text-[10px] text-orange-400 font-black uppercase">Moderate dehydration · traditional 8/16-hour illustration</p>
-                    <p className="text-[10px] text-amber-200">This is the traditional calculation, not an automatic IV prescription. Many pediatric guidelines recommend replacing no more than 5% deficit in the first 24 hours, then reassessing.</p>
                     <div className="grid grid-cols-2 gap-3">
                       <div className="bg-slate-950 p-3 rounded-2xl">
                         <p className="text-[9px] text-slate-500 font-bold uppercase mb-1">First 8 hours</p>
@@ -244,14 +220,14 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                       <span className="bg-red-600 text-white text-[9px] font-black px-2 py-1 rounded">URGENT ASSESSMENT</span>
                     </div>
                     <p className="text-sm text-white font-bold">Assess airway, perfusion and shock; resuscitate as clinically indicated and reassess frequently.</p>
-                    <p className="text-[10px] text-slate-300">Estimated remaining deficit: {ivfResults.remainingDeficit.toFixed(0)} mL. A fixed bolus or maintenance-plus-deficit infusion rate is intentionally not prescribed here.</p>
+                    <p className="text-[10px] text-slate-300">Estimated deficit: {ivfResults.remainingDeficit.toFixed(0)} mL. A fixed bolus or maintenance-plus-deficit infusion rate is intentionally not prescribed here.</p>
                     <p className="text-[10px] text-amber-200">Use an appropriate severe dehydration protocol after evaluating shock, electrolytes and underlying cause. DKA, hypernatremia, renal/cardiac disease and severe malnutrition require condition-specific fluid management.</p>
                   </div>
                 )}
 
                 <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 space-y-2">
                   <p className="text-[10px] font-black uppercase text-slate-300">Fluid prescribing safeguards</p>
-                  <p className="text-[10px] text-slate-400">Check perfusion, glucose, sodium, potassium and renal function as indicated; account for ongoing losses and use isotonic IV fluid when indicated. Adjust for age, comorbidity, ADH-related fluid retention, and reassessment.</p>
+                  <p className="text-[10px] text-slate-400">Account for fluids already administered when prescribing. Check perfusion, glucose, sodium, potassium and renal function as indicated; account for ongoing losses and use isotonic IV fluid when indicated. Adjust for age, comorbidity, ADH-related fluid retention, and reassessment.</p>
                   <p className="text-[10px] text-slate-500">References: <a className="text-blue-400 underline" href="https://www.rch.org.au/clinicalguide/guideline_index/Intravenous_Fluids/" target="_blank" rel="noopener noreferrer">RCH IV fluids</a> · <a className="text-blue-400 underline" href="https://www.rch.org.au/clinicalguide/guideline_index/Dehydration/" target="_blank" rel="noopener noreferrer">RCH dehydration</a> · <a className="text-blue-400 underline" href="https://www.nice.org.uk/guidance/cg84" target="_blank" rel="noopener noreferrer">NICE CG84</a>. Calculator is an aid, not a substitute for a treatment protocol.</p>
                 </div>
               </div>
