@@ -82,8 +82,8 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
             <h3 className="text-[10px] font-black text-blue-500 uppercase tracking-widest px-2">
               Found {filteredItems.length} matching guidelines
             </h3>
-            <div className="grid gap-4">
-              {filteredItems.map(item => <DiseaseCard key={item.system+"|"+item.disease} item={item} weight={weightKg} ageMonths={ageMonths} population={population} />)}
+            <div className="grid gap-2">
+              {filteredItems.map(item => <DiseaseCard key={population+"|"+item.system+"|"+item.disease} item={item} weight={weightKg} ageMonths={ageMonths} population={population} />)}
             </div>
           </div>
         ) : (
@@ -115,8 +115,8 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
                     <p className="text-[10px] font-bold text-slate-500">Guidelines list</p>
                   </div>
                 </div>
-                <div className="grid gap-4">
-                  {scopedItems.filter(i => i.system === selectedSystem).map(item => <DiseaseCard key={item.system+"|"+item.disease} item={item} weight={weightKg} ageMonths={ageMonths} population={population} />)}
+                <div className="grid gap-2">
+                  {scopedItems.filter(i => i.system === selectedSystem).map(item => <DiseaseCard key={population+"|"+item.system+"|"+item.disease} item={item} weight={weightKg} ageMonths={ageMonths} population={population} />)}
                 </div>
               </div>
             )}
@@ -284,23 +284,39 @@ const ReviewedDose:React.FC<{regimens:Regimen[];weight:number;ageMonths:number}>
   </div>;
 };
 
+const LegacyRegimen:React.FC<{entry:NonNullable<AntimicrobialGuideEntry['pediatric']>;remarks?:string}>=({entry,remarks})=>(
+  <div className="space-y-1.5">
+    <p className="text-[11px] text-amber-300">Original imported text may contain outdated or ambiguous regimens. Do not use as an automated prescription; check current guidelines and local antibiogram.</p>
+    <p className="text-[10px] text-slate-500 uppercase font-bold">Original first-line</p>
+    <p className="text-xs text-slate-300 leading-relaxed">{entry.firstLine}</p>
+    {entry.secondLine&&<><p className="text-[10px] text-slate-500 uppercase font-bold">Original alternatives</p><p className="text-xs text-slate-300 leading-relaxed">{entry.secondLine}</p></>}
+    {remarks&&<p className="text-[11px] italic text-slate-400">{remarks}</p>}
+  </div>
+);
+
 const DiseaseCard:React.FC<{item:AntimicrobialGuideEntry;weight:number;ageMonths:number;population:'pediatric'|'adult'}>=({item,weight,ageMonths,population})=>{
   const regimens=population==='pediatric'?REVIEWED[item.disease]:undefined;
   const legacy=population==='pediatric'?item.pediatric:item.adult;
-  return <article className="bg-slate-900 p-3 rounded-2xl border border-slate-800 shadow-lg space-y-2">
-    <div className="space-y-0.5">
-      <h4 className="text-base font-black text-white leading-tight uppercase tracking-tight">{item.disease}</h4>
-      <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{item.system}</p>
+  const needsAge=!!regimens&&(!Number.isFinite(ageMonths)||ageMonths<0||ageMonths>=216);
+  const needsWeight=!!regimens&&(!Number.isFinite(weight)||weight<=0);
+  return <details className="group/disease bg-slate-900 rounded-2xl border border-slate-800 overflow-hidden shadow-sm">
+    <summary className="list-none [&::-webkit-details-marker]:hidden cursor-pointer select-none flex items-center gap-3 px-3 py-3 focus-visible:outline focus-visible:outline-2 focus-visible:outline-blue-400">
+      <div className="flex-1 min-w-0 space-y-1">
+        <h4 className="text-sm font-black text-white leading-tight uppercase tracking-tight">{item.disease}</h4>
+        <div className="flex flex-wrap gap-x-2 gap-y-0.5 items-center">
+          <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{item.system}</span>
+          {regimens?<span className="text-[10px] font-semibold text-blue-300">Dose calculator · <span className={needsAge||needsWeight?'text-amber-300':'text-slate-400'}>{needsAge?'Age required':'Age entered'}{needsWeight?' • Weight required':''}</span></span>:<span className="text-[10px] font-semibold text-slate-400">Reference only</span>}
+        </div>
+      </div>
+      <i aria-hidden="true" className="fas fa-chevron-down shrink-0 text-xs text-slate-400 transition-transform group-open/disease:rotate-180"></i>
+    </summary>
+    <div className="px-3 pb-3 pt-2 border-t border-slate-800 space-y-2">
+      {regimens&&<ReviewedDose regimens={regimens} weight={weight} ageMonths={ageMonths}/>}
+      {legacy&&(regimens?<details className="rounded-xl border border-slate-800 p-2 space-y-2">
+        <summary className="cursor-pointer text-xs font-bold text-slate-400">Original guide (not fully reviewed)</summary>
+        <LegacyRegimen entry={legacy} remarks={item.remarks}/>
+      </details>:<div className="rounded-xl border border-slate-800 p-2"><LegacyRegimen entry={legacy} remarks={item.remarks}/></div>)}
     </div>
-    {regimens&&<ReviewedDose regimens={regimens} weight={weight} ageMonths={ageMonths}/>}
-    {legacy&&<details className="rounded-xl border border-slate-800 p-2 space-y-2">
-      <summary className="cursor-pointer text-xs font-bold text-slate-400">{regimens?'Original guide (not fully reviewed)':'Reference only — verify before use'}</summary>
-      <p className="text-[11px] text-amber-300">Original imported text may contain outdated or ambiguous regimens. Do not use as an automated prescription; check current guidelines and local antibiogram.</p>
-      <p className="text-[10px] text-slate-500 uppercase font-bold">Original first-line</p>
-      <p className="text-xs text-slate-300 leading-relaxed">{legacy.firstLine}</p>
-      {legacy.secondLine&&<><p className="text-[10px] text-slate-500 uppercase font-bold">Original alternatives</p><p className="text-xs text-slate-300 leading-relaxed">{legacy.secondLine}</p></>}
-      {item.remarks&&<p className="text-[11px] italic text-slate-400">{item.remarks}</p>}
-    </details>}
-  </article>;
+  </details>;
 };
 export default AntimicrobialGuide;
