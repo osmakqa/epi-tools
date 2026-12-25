@@ -2,10 +2,7 @@
 import React, { useState, useMemo, useEffect } from 'react';
 import { Medication, DrugPreparation } from '../types';
 
-const SwipePicker: React.FC<{label:string;options:string[];index:number;change:(i:number)=>void}> = ({label,options,index,change})=>{
- const start=React.useRef<number|null>(null);
- return <div><p className="text-[10px] font-black text-slate-400 uppercase mb-1">{label}</p><div className="flex items-center bg-blue-950/30 border border-blue-900/40 rounded-xl min-h-[44px]" onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null)return;const dx=e.changedTouches[0].clientX-start.current;start.current=null;if(Math.abs(dx)>30)change(Math.max(0,Math.min(options.length-1,index+(dx<0?1:-1))))}}><button type="button" aria-label={'Previous '+label} disabled={index===0} onClick={()=>change(index-1)} className="p-3 text-blue-400 disabled:opacity-25">‹</button><span className="flex-1 text-center text-sm font-black text-white" aria-live="polite">{options[index]}</span><button type="button" aria-label={'Next '+label} disabled={index===options.length-1} onClick={()=>change(index+1)} className="p-3 text-blue-400 disabled:opacity-25">›</button></div></div>;
-};
+const Dropdown: React.FC<{label:string;options:string[];index:number;change:(i:number)=>void}> = ({label,options,index,change})=><label className="block text-[10px] font-bold text-slate-400">{label}<select aria-label={label} value={index} onChange={e=>change(Number(e.target.value))} className="block w-full min-w-0 bg-blue-950/30 border border-blue-900/40 rounded-lg px-2 py-2 text-sm text-white">{options.map((v,i)=><option key={i} value={i} className="bg-slate-900">{v}</option>)}</select></label>;
 interface Props {
   weight: number;
   medsList: Medication[];
@@ -67,7 +64,7 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
   // Initialize doseRangeVal when bounds change
   useEffect(() => {
     setDoseRangeVal(sliderConfig.min);
-  }, [sliderConfig.min, sliderConfig.max]);
+  }, [selectedMed, doseType, sliderConfig.min, sliderConfig.max]);
 
   const calcDose = useMemo(() => {
     if (!Number.isFinite(weight) || weight <= 0 || !selectedPrep) return 0;
@@ -116,10 +113,16 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
 
   if (!selectedMed || !selectedPrep) return null;
 
+  const name=selectedMed.name.toLowerCase();
+  const common=/paracetamol|ibuprofen/.test(name);
+  const antibiotic=doseOptions.some(o=>o.startsWith('q'));
+  const resus=/epinephrine|atropine|amiodarone|adenosine|cardioversion|defibrillation/.test(name)&&!name.includes('(im)');
+  const anaphylaxis=/epinephrine.*im|diphenhydramine|ranitidine|hydrocortisone|methylprednisolone/.test(name);
+  const reference=common?['RCH acute pain','https://www.rch.org.au/clinicalguide/guideline_index/Acute_pain_management/']:antibiotic?['UCSF pediatric antimicrobial dosing','https://idmp.ucsf.edu/pediatric-antimicrobial-dosing-benioff-childrens-hospitals']:resus?['AHA PALS algorithms','https://cpr.heart.org/en/resuscitation-science/cpr-and-ecc-guidelines/algorithms']:anaphylaxis?['RCH anaphylaxis','https://www.rch.org.au/clinicalguide/guideline_index/Anaphylaxis/']:['RCH acute seizures','https://www.rch.org.au/clinicalguide/guideline_index/Seizures_-_acute_management/'];
   return (
-    <div className="bg-slate-900 p-3 rounded-3xl border border-slate-800 space-y-3 shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-       <SwipePicker label="Medication" options={medsList.map(m=>m.name)} index={Math.max(0,medsList.indexOf(selectedMed))} change={i=>setSelectedMed(medsList[i])}/>
-       <SwipePicker label="Preparation" options={selectedMed.preparations.map(p=>p.label)} index={Math.max(0,selectedMed.preparations.indexOf(selectedPrep))} change={i=>setSelectedPrep(selectedMed.preparations[i])}/>
+    <div className="bg-slate-900 p-2 rounded-xl border border-slate-800 space-y-2 shadow-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
+       <Dropdown label="Medication" options={medsList.map(m=>m.name)} index={Math.max(0,medsList.indexOf(selectedMed))} change={i=>setSelectedMed(medsList[i])}/>
+       <Dropdown label="Preparation" options={selectedMed.preparations.map(p=>p.label)} index={Math.max(0,selectedMed.preparations.indexOf(selectedPrep))} change={i=>setSelectedPrep(selectedMed.preparations[i])}/>
        {doseOptions.length > 1 && (
          <div className="flex gap-2 p-1.5 bg-slate-950 rounded-2xl border border-slate-800">
             {doseOptions.map(opt => (
@@ -130,7 +133,7 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
          </div>
        )}
 
-       <div className="space-y-2 bg-slate-950 p-3 rounded-2xl border border-slate-800">
+       <div className="space-y-1 bg-slate-950 p-2 rounded-2xl border border-slate-800">
          <div className="flex justify-between items-center">
            <span className="text-xs font-black text-slate-200 uppercase tracking-tight">
              {doseType.startsWith('q') ? 'DAILY DOSE' : 'DOSE'}: <span className="text-blue-400 font-black">{doseRangeVal}</span> <span className="text-[10px] text-slate-500">{doseUnitDisplay}{doseType.startsWith("q")?"/day":""}</span>
@@ -148,12 +151,13 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
           />}
        </div>
 
-       <div className="bg-blue-600 p-4 rounded-3xl text-center shadow-2xl shadow-blue-600/30 relative overflow-hidden">
+       <p className="text-[10px] text-slate-400">Configured range: {sliderConfig.min}{sliderConfig.max!==sliderConfig.min?'–'+sliderConfig.max:''} {doseUnitDisplay}{doseType.startsWith('q')?'/day':''}. Not a validated reference range.</p>
+       <div className="bg-blue-600 p-2 rounded-xl text-center shadow-2xl shadow-blue-600/30 relative overflow-hidden">
           <p className="text-[10px] font-black text-blue-100 uppercase tracking-widest mb-1 opacity-80">
             {doseType.startsWith('q') ? `Give every ${doseType.substring(1)} hours (${doseType.toUpperCase()})` : 'Administer Dose'}
           </p>
           <div className="flex items-baseline justify-center gap-2">
-            <span className="text-4xl font-black text-white tracking-tighter">{weight>0&&Number.isFinite(weight)?calcDose.toFixed(2):"—"}</span>
+            <span className="text-3xl font-black text-white tracking-tighter">{weight>0&&Number.isFinite(weight)?calcDose.toFixed(2):"—"}</span>
             <span className="text-2xl font-black text-blue-200">{selectedPrep.isIV ? unitDisplay : 'mL'}</span>
           </div>
           <div className="mt-2 pt-2 border-t border-blue-500/50 flex flex-col justify-center gap-1 text-[10px] font-black text-blue-100/70">
@@ -161,6 +165,8 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList }) => {
               {selectedMed.maxDose && <span>Max Cap: {selectedMed.maxDose}{unitDisplay}</span>}
           </div>
        </div>
+       <p className="text-xs text-amber-200">Legacy dosing not fully clinically validated. Verify age, route, indication, units and maximum dose before use.</p>
+       <a href={reference[1]} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">{reference[0]}</a>
     </div>
   );
 };
