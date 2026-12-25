@@ -74,9 +74,9 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
   return (
     <div className="flex flex-col h-full bg-slate-950 font-sans">
       <div className="flex bg-slate-900 border-b border-slate-800 shrink-0 overflow-x-auto no-scrollbar">
-        <button onClick={() => setCategory('PEDIA')} className={`flex-1 min-w-[80px] py-4 text-[10px] font-black uppercase tracking-widest ${category === 'PEDIA' ? 'text-blue-500 border-b-2 border-blue-500' : 'text-slate-500'}`}>Pediatric</button>
-        <button onClick={() => setCategory('VASOPRESSORS')} className={`flex-1 min-w-[80px] py-4 text-[10px] font-black uppercase tracking-widest ${category === 'VASOPRESSORS' ? 'text-blue-500 border-b-2 border-blue-500' : 'text-slate-500'}`}>Vasopressors</button>
-        <button onClick={() => setCategory('OTHERS')} className={`flex-1 min-w-[80px] py-4 text-[10px] font-black uppercase tracking-widest ${category === 'OTHERS' ? 'text-blue-500 border-b-2 border-blue-500' : 'text-slate-500'}`}>General</button>
+        <button onClick={() => setCategory('PEDIA')} className={`flex-1 min-w-[80px] py-2 text-[10px] font-black uppercase tracking-widest ${category === 'PEDIA' ? 'text-blue-500 border-b-2 border-blue-500' : 'text-slate-500'}`}>Pediatric</button>
+        <button onClick={() => setCategory('VASOPRESSORS')} className={`flex-1 min-w-[80px] py-2 text-[10px] font-black uppercase tracking-widest ${category === 'VASOPRESSORS' ? 'text-blue-500 border-b-2 border-blue-500' : 'text-slate-500'}`}>Vasopressors</button>
+        <button onClick={() => setCategory('OTHERS')} className={`flex-1 min-w-[80px] py-2 text-[10px] font-black uppercase tracking-widest ${category === 'OTHERS' ? 'text-blue-500 border-b-2 border-blue-500' : 'text-slate-500'}`}>General</button>
       </div>
 
       {category === 'OTHERS' ? (
@@ -85,7 +85,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
         <VasopressorCalculator />
       ) : (
         <>
-          <div className="p-3 grid grid-cols-3 gap-1.5 shrink-0 bg-slate-950">
+          <div className="p-2 grid grid-cols-3 gap-1 shrink-0 bg-slate-950">
             {(['IVF', 'COMMON', 'ANTIMICROBIAL', 'RESUSCITATION', 'ANAPHYLAXIS', 'SEIZURE'] as PediaSubCategory[]).map(s => (
               <button key={s} onClick={() => setSubCat(s)} className={`py-2 px-1 rounded-lg text-[9px] font-black border transition-all truncate ${subCat === s ? 'bg-blue-600 border-blue-400 text-white shadow-lg shadow-blue-600/20' : 'bg-slate-900 border-slate-800 text-slate-500'}`}>
                 {s}
@@ -93,19 +93,19 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
             ))}
           </div>
 
-          <div className="flex-1 overflow-y-auto p-4 space-y-4 pb-20">
-            <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 shadow-xl">
-              <div className="grid grid-cols-2 gap-6">
+          <div className="flex-1 min-h-0 overflow-y-auto p-2 space-y-2 pb-4">
+            <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800 shadow-xl">
+              <div className="grid grid-cols-2 gap-2">
                 <div className="relative">
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1 px-1">Weight (kg)</label>
                   <input 
                     type="number" 
                     value={weight || ''} 
                     onChange={e => setWeight(Number(e.target.value))} 
-                    className="w-full bg-blue-950/20 border-2 border-blue-900/30 rounded-2xl p-4 text-3xl font-black text-white focus:border-blue-500 outline-none transition-all shadow-inner" 
+                    className="w-full bg-blue-950/20 border-2 border-blue-900/30 rounded-lg px-2 py-1.5 text-xl font-black text-white focus:border-blue-500 outline-none transition-all shadow-inner" 
                     placeholder="0.0" 
                   />
-                  <div className="absolute right-4 bottom-4 text-xs font-bold text-blue-500/50 pointer-events-none uppercase">KG</div>
+                  <div className="absolute right-2 bottom-2 text-xs font-bold text-blue-500/50 pointer-events-none uppercase">KG</div>
                 </div>
                 <div className="relative">
                   <label className="text-[10px] font-black text-slate-500 uppercase tracking-widest block mb-1 px-1">Age (yrs)</label>
@@ -113,31 +113,31 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                     type="number" 
                     value={age || ''} 
                     onChange={e => setAge(Number(e.target.value))} 
-                    className="w-full bg-blue-950/20 border-2 border-blue-900/30 rounded-2xl p-4 text-3xl font-black text-white focus:border-blue-500 outline-none transition-all shadow-inner" 
+                    className="w-full bg-blue-950/20 border-2 border-blue-900/30 rounded-lg px-2 py-1.5 text-xl font-black text-white focus:border-blue-500 outline-none transition-all shadow-inner" 
                     placeholder="0" 
                   />
-                  <div className="absolute right-4 bottom-4 text-xs font-bold text-blue-500/50 pointer-events-none uppercase">YRS</div>
+                  <div className="absolute right-2 bottom-2 text-xs font-bold text-blue-500/50 pointer-events-none uppercase">YRS</div>
                 </div>
               </div>
             </div>
 
             {subCat === 'IVF' && ivfResults && (
-              <div className="space-y-4 animate-in fade-in slide-in-from-bottom-2 duration-300">
-                <div className="bg-blue-900/10 p-5 rounded-3xl border border-blue-500/20">
+              <div className="space-y-2 animate-in fade-in slide-in-from-bottom-2 duration-300">
+                <div className="bg-blue-900/10 p-2.5 rounded-xl border border-blue-500/20">
                   <div className="flex justify-between items-start gap-2">
                     <div>
                       <p className="text-[10px] text-blue-400 font-black uppercase tracking-widest">Maintenance</p>
                       <p className="text-[9px] text-slate-500 font-bold">Holliday–Segar (100–50–20)</p>
                     </div>
                     <div className="text-right">
-                      <p className="text-3xl font-black text-blue-400">{ivfResults.maintenance.rate.toFixed(1)} <span className="text-sm">mL/hr</span></p>
+                      <p className="text-2xl font-black text-blue-400">{ivfResults.maintenance.rate.toFixed(1)} <span className="text-sm">mL/hr</span></p>
                       <p className="text-[10px] text-slate-400 font-bold">{ivfResults.maintenance.vol.toFixed(0)} mL/day</p>
                     </div>
                   </div>
                   <p className="mt-2 text-[10px] text-slate-400">Full maintenance is a calculation, not necessarily the appropriate prescription for an unwell child.</p>
                 </div>
 
-                <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 space-y-4 shadow-xl">
+                <div className="bg-slate-900 p-2.5 rounded-xl border border-slate-800 space-y-2 shadow-xl">
                   <div>
                     <p className="text-[10px] text-slate-200 font-black uppercase tracking-widest">Dehydration severity</p>
                     <p className="text-[10px] text-slate-500">Select a category, then adjust the estimated percentage.</p>
@@ -149,7 +149,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                         type="button"
                         onClick={() => selectDehydrationSeverity(severity)}
                         aria-pressed={dehydrationSeverity === severity}
-                        className={`py-3 px-1 rounded-xl border text-center font-black text-[10px] uppercase transition-all ${dehydrationSeverity === severity
+                        className={`py-2 px-1 rounded-xl border text-center font-black text-[10px] uppercase transition-all ${dehydrationSeverity === severity
                           ? severity === 'mild' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500'
                             : severity === 'moderate' ? 'bg-orange-500/20 text-orange-300 border-orange-500'
                             : 'bg-red-500/20 text-red-300 border-red-500'
@@ -207,15 +207,15 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                 </div>
 
                 {dehydrationSeverity === 'mild' && (
-                  <div className="bg-emerald-900/10 p-5 rounded-3xl border border-emerald-500/20 space-y-2">
+                  <div className="bg-emerald-900/10 p-2.5 rounded-xl border border-emerald-500/20 space-y-2">
                     <p className="text-[10px] text-emerald-400 font-black uppercase">Mild dehydration · 24-hour illustration</p>
-                    <p className="text-3xl font-black text-emerald-300">{ivfResults.mild24.toFixed(1)} <span className="text-sm">mL/hr</span></p>
+                    <p className="text-2xl font-black text-emerald-300">{ivfResults.mild24.toFixed(1)} <span className="text-sm">mL/hr</span></p>
                     <p className="text-[10px] text-slate-400">Full maintenance + remaining calculated deficit / 24 h. Prefer oral or NG rehydration when clinically appropriate.</p>
                   </div>
                 )}
 
                 {dehydrationSeverity === 'moderate' && (
-                  <div className="bg-orange-900/10 p-5 rounded-3xl border border-orange-500/20 space-y-3">
+                  <div className="bg-orange-900/10 p-2.5 rounded-xl border border-orange-500/20 space-y-3">
                     <p className="text-[10px] text-orange-400 font-black uppercase">Moderate dehydration · traditional 8/16-hour illustration</p>
                     <p className="text-[10px] text-amber-200">This is the traditional calculation, not an automatic IV prescription. Many pediatric guidelines recommend replacing no more than 5% deficit in the first 24 hours, then reassessing.</p>
                     <div className="grid grid-cols-2 gap-3">
@@ -238,7 +238,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                 )}
 
                 {dehydrationSeverity === 'severe' && (
-                  <div className="bg-red-900/10 p-5 rounded-3xl border border-red-500/30 space-y-3">
+                  <div className="bg-red-900/10 p-2.5 rounded-xl border border-red-500/30 space-y-3">
                     <div className="flex items-center justify-between gap-2">
                       <p className="text-[10px] text-red-400 font-black uppercase">Severe dehydration</p>
                       <span className="bg-red-600 text-white text-[9px] font-black px-2 py-1 rounded">URGENT ASSESSMENT</span>
@@ -252,13 +252,13 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                 <div className="bg-slate-900/70 border border-slate-800 rounded-2xl p-4 space-y-2">
                   <p className="text-[10px] font-black uppercase text-slate-300">Fluid prescribing safeguards</p>
                   <p className="text-[10px] text-slate-400">Check perfusion, glucose, sodium, potassium and renal function as indicated; account for ongoing losses and use isotonic IV fluid when indicated. Adjust for age, comorbidity, ADH-related fluid retention, and reassessment.</p>
-                  <p className="text-[10px] text-slate-500">References: RCH Melbourne IV Fluids / Dehydration guidelines; NICE CG84 (gastroenteritis). Calculator is an aid, not a substitute for a treatment protocol.</p>
+                  <p className="text-[10px] text-slate-500">References: <a className="text-blue-400 underline" href="https://www.rch.org.au/clinicalguide/guideline_index/Intravenous_Fluids/" target="_blank" rel="noopener noreferrer">RCH IV fluids</a> · <a className="text-blue-400 underline" href="https://www.rch.org.au/clinicalguide/guideline_index/Dehydration/" target="_blank" rel="noopener noreferrer">RCH dehydration</a> · <a className="text-blue-400 underline" href="https://www.nice.org.uk/guidance/cg84" target="_blank" rel="noopener noreferrer">NICE CG84</a>. Calculator is an aid, not a substitute for a treatment protocol.</p>
                 </div>
               </div>
             )}
 
             {subCat !== 'IVF' && (
-              <MedicationCalculator weight={weight} medsList={medsList} />
+              <MedicationCalculator key={subCat} weight={weight} medsList={medsList} />
             )}
           </div>
         </>
