@@ -8,66 +8,82 @@ interface Props {
 }
 
 const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) => {
-  const [data, setData] = useState<AntimicrobialGuideEntry[]>(ANTIMICROBIAL_DATA);
-  const [loading, setLoading] = useState(false);
+  const data = ANTIMICROBIAL_DATA;
   const [search, setSearch] = useState('');
   const [weight,setWeight]=useState('');
+  const [age,setAge]=useState('');
+  const [ageUnit,setAgeUnit]=useState<'months'|'years'>('years');
+  const ageMonths=age.trim() === '' ? NaN : Number(age)*(ageUnit==='years'?12:1);
+  const weightKg=weight.trim() === '' ? NaN : Number(weight);
   const [population,setPopulation]=useState<'pediatric'|'adult'>('pediatric');
   const [selectedSystem, setSelectedSystem] = useState<string | null>(null);
 
   useEffect(() => {
     if (initialSearch) {
       setSearch(initialSearch);
+      const target=data.find(i=>i.disease.toLowerCase()===initialSearch.toLowerCase());
+      if(target?.adult&&!target.pediatric)setPopulation('adult');
+      if(target?.pediatric&&!target.adult)setPopulation('pediatric');
       onDeepLinkUsed?.();
     }
   }, [initialSearch]);
 
-  const filteredItems = data.filter(item => 
-    item.disease.toLowerCase().includes(search.toLowerCase()) || 
-    item.system.toLowerCase().includes(search.toLowerCase())
+  const scopedItems = data.filter(item => population==='pediatric' ? !!item.pediatric : !!item.adult);
+  const query=search.trim().toLowerCase();
+  const filteredItems = scopedItems.filter(item =>
+    item.disease.toLowerCase().includes(query) || item.system.toLowerCase().includes(query) ||
+    (population==='pediatric' && (REVIEWED[item.disease] || []).some(r=>r.name.toLowerCase().includes(query)))
   );
 
-  const systems = Array.from(new Set(data.map(i => i.system)));
+  const systems = Array.from(new Set(scopedItems.map(i => i.system)));
   const isSearching = search.trim().length > 0;
 
-  if (loading) {
-    return (
-      <div className="flex flex-col items-center justify-center h-full bg-slate-950 text-slate-500">
-        <div className="w-12 h-12 border-4 border-blue-500/20 border-t-blue-500 rounded-full animate-spin mb-4"></div>
-        <p className="font-black text-xs uppercase tracking-widest animate-pulse">Loading Guidelines...</p>
-      </div>
-    );
-  }
-
   return (
-    <div className="flex flex-col h-full bg-slate-950 font-sans">
-      <div className="p-4 bg-slate-900 border-b border-slate-800 sticky top-0 z-30 shadow-2xl">
+    <div className="flex flex-col h-full min-h-0 overflow-hidden bg-slate-950 font-sans">
+      <div className="shrink-0 px-3 py-2 bg-slate-900 border-b border-slate-800 sticky top-0 z-30 shadow-lg">
         <div className="relative">
           <i className="fas fa-search absolute left-4 top-1/2 -translate-y-1/2 text-slate-500"></i>
           <input 
             type="text" 
-            placeholder="Search guidelines..."
-            className="w-full pl-11 pr-10 py-3.5 bg-slate-950 border border-slate-800 rounded-2xl text-white text-sm focus:border-blue-500 outline-none transition-all placeholder:text-slate-600"
+            aria-label="Search antimicrobial guidelines"
+            placeholder="Search condition or reviewed drug…"
+            className="w-full pl-10 pr-10 py-2.5 bg-slate-950 border border-slate-800 rounded-2xl text-white text-sm focus:border-blue-500 outline-none transition-all placeholder:text-slate-600"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
           {isSearching && (
-            <button onClick={() => setSearch('')} className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500">
+            <button onClick={() => setSearch('')} aria-label="Clear search" className="absolute right-4 top-1/2 -translate-y-1/2 text-slate-500">
               <i className="fas fa-times-circle"></i>
             </button>
           )}
         </div>
-        <div className="flex gap-2 mt-2 items-center"><label className="text-xs text-slate-300">Weight (kg)</label><input aria-label="Dosing weight in kg" type="number" min="0.01" step="any" inputMode="decimal" value={weight} onChange={e=>setWeight(e.target.value)} className="w-24 bg-slate-950 rounded-lg p-2 text-white" placeholder="kg"/>{(['pediatric','adult'] as const).map(p=><button key={p} onClick={()=>setPopulation(p)} className={'flex-1 rounded-lg p-2 text-xs '+(population===p?'bg-blue-600 text-white':'bg-slate-800 text-slate-300')}>{p==='pediatric'?'Pedia':'Adult'}</button>)}</div>
+        <div className="flex gap-2 mt-2 items-center">
+          <label className="flex-1 min-w-0 flex items-center gap-1.5 bg-slate-950 border border-slate-800 rounded-xl px-2.5 py-1.5">
+            <span className="text-xs text-slate-400 whitespace-nowrap">Weight (kg)</span>
+            <input aria-label="Patient weight in kilograms" type="number" min="0.01" step="any" inputMode="decimal" value={weight} onChange={e=>setWeight(e.target.value)} className="w-full min-w-0 bg-transparent text-base text-white font-bold outline-none" placeholder="—"/>
+          </label>
+          <div className="flex rounded-xl bg-slate-950 border border-slate-800 p-0.5 shrink-0">
+            {(['pediatric','adult'] as const).map(p=><button key={p} aria-pressed={population===p} onClick={()=>{setPopulation(p);setSelectedSystem(null);}} className={'rounded-lg px-3 py-2 text-xs font-black '+(population===p?'bg-blue-600 text-white':'text-slate-400')}>{p==='pediatric'?'Pedia':'Adult'}</button>)}
+          </div>
+        </div>
+        {population==='pediatric' && <div className="flex items-center gap-2 mt-2">
+          <label className="flex flex-1 min-w-0 items-center gap-2 text-xs text-slate-400">Age
+            <input aria-label={'Age in '+ageUnit} type="number" min="0" step="any" inputMode="decimal" value={age} onChange={e=>setAge(e.target.value)} placeholder="—" className="w-full min-w-0 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-base text-white font-bold outline-none"/>
+          </label>
+          <div className="flex shrink-0 rounded-lg p-0.5 bg-slate-950 border border-slate-800">{(['years','months'] as const).map(u=><button key={u} aria-pressed={ageUnit===u} onClick={()=>{if(u!==ageUnit){setAge(age.trim()===''?'':String(Number((Number(age)*(u==='months'?12:1/12)).toPrecision(12))));setAgeUnit(u);}}} className={'rounded-md px-2 py-1.5 text-xs '+(ageUnit===u?'bg-blue-600 text-white':'text-slate-400')}>{u==='years'?'yr':'mo'}</button>)}</div>
+          <button type="button" aria-label="Clear patient age and weight" onClick={()=>{setWeight('');setAge('');}} className="px-2 py-2 text-xs font-bold text-slate-400">Clear</button>
+        </div>}
+        <p className="mt-1.5 text-[10px] text-slate-400">{population==='pediatric'?'Selected regimens only • assumes normal renal/hepatic function':'Adult reference only • review current protocol'}</p>
       </div>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
+      <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain no-scrollbar pb-4">
         {isSearching ? (
           <div className="p-4 space-y-6">
             <h3 className="text-[10px] font-black text-blue-500 uppercase tracking-widest px-2">
               Found {filteredItems.length} matching guidelines
             </h3>
             <div className="grid gap-4">
-              {filteredItems.map((item, idx) => <DiseaseCard key={idx} item={item} weight={Number(weight)} population={population} />)}
+              {filteredItems.map(item => <DiseaseCard key={item.system+"|"+item.disease} item={item} weight={weightKg} ageMonths={ageMonths} population={population} />)}
             </div>
           </div>
         ) : (
@@ -76,7 +92,7 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
               <div className="p-6 space-y-6">
                 <div>
                   <h2 className="text-2xl font-black text-white leading-none">Antimicrobials</h2>
-                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mt-2">DOH National Guidelines</p>
+                  <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mt-2">Clinical reference • verify local protocol</p>
                 </div>
                 <div className="grid grid-cols-1 gap-3">
                   {systems.map((system) => (
@@ -100,7 +116,7 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
                   </div>
                 </div>
                 <div className="grid gap-4">
-                  {data.filter(i => i.system === selectedSystem).map((item, idx) => <DiseaseCard key={idx} item={item} weight={Number(weight)} population={population} />)}
+                  {scopedItems.filter(i => i.system === selectedSystem).map(item => <DiseaseCard key={item.system+"|"+item.disease} item={item} weight={weightKg} ageMonths={ageMonths} population={population} />)}
                 </div>
               </div>
             )}
@@ -111,88 +127,180 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
   );
 };
 
-const DiseaseCard: React.FC<{ item: AntimicrobialGuideEntry;weight:number;population:"pediatric"|"adult" }> = ({ item,weight,population }) => (
-  <div className="bg-slate-900 p-3 rounded-2xl border border-slate-800 shadow-lg space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-300">
-    <div className="space-y-1">
-      <h4 className="text-lg font-black text-white leading-tight uppercase tracking-tight">{item.disease}</h4>
-      <p className="text-[9px] font-black text-slate-600 uppercase tracking-widest">{item.system}</p>
+
+type Prep = {label:string; mg:number; ml:number; clav?:number};
+type Phase = {label:string; times:number; mgKg?:number; max?:number; bands?:readonly [number,number][]; range?:readonly [number,number]};
+type Regimen = {id:string;name:string;condition:string;ageMin:number;ageMax?:number;weightMax?:number;weightMaxExclusive?:number;phases:Phase[];preps:Prep[];ref:string;source:string;note:string;extra?:string};
+const AMOX:Prep[]=[{label:'125 mg/5 mL',mg:125,ml:5},{label:'250 mg/5 mL',mg:250,ml:5},{label:'400 mg/5 mL',mg:400,ml:5}];
+const CLAV_HIGH:Prep[]=[{label:'600/42.9 mg per 5 mL (14:1)',mg:600,ml:5,clav:42.9}];
+const CLAV_STANDARD:Prep[]=[{label:'200/28.5 mg per 5 mL (7:1)',mg:200,ml:5,clav:28.5},{label:'400/57 mg per 5 mL (7:1)',mg:400,ml:5,clav:57}];
+const CEPHALEXIN:Prep[]=[{label:'125 mg/5 mL',mg:125,ml:5},{label:'250 mg/5 mL',mg:250,ml:5}];
+const AZITH:Prep[]=[{label:'100 mg/5 mL',mg:100,ml:5},{label:'200 mg/5 mL',mg:200,ml:5}];
+const OSELT:Prep[]=[{label:'6 mg/mL (30 mg/5 mL)',mg:30,ml:5}];
+const UCSF='https://idmp.ucsf.edu/content/';
+const CDC_STREP='https://www.cdc.gov/group-a-strep/hcp/clinical-guidance/strep-throat.html';
+const AAP_AOM='https://eqipp.aap.org/File%20Library/Courses/Antibiotics/FlowchartAOM.pdf';
+const AHA_PROPH='https://www.heart.org/-/media/files/health-topics/infective-endocarditis/infective-endocarditis-wallet-card.pdf';
+const ES_LABEL='https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=59979859-8c9b-4173-a5e3-2e6312fd9d79';
+const STANDARD_LABEL='https://dailymed.nlm.nih.gov/dailymed/drugInfo.cfm?setid=240bcdcb-31d9-40a0-87e1-bd16264a2e20';
+const phase=(mgKg:number,max:number,times:number,label='Treatment'):Phase=>({label,mgKg,max,times});
+const AZ_PHASES=[phase(10,500,1,'Day 1'),phase(5,250,1,'Days 2–5')];
+
+// Reviewed indication-specific regimens only. All age bounds are months; ageMax is exclusive.
+// Do not parse prose or extrapolate an unreviewed regimen. Source-specific caps intentionally differ.
+const REVIEWED:Record<string,Regimen[]>={
+  'Acute Otitis Media (AOM)':[
+    {id:'aom-amox',name:'Amoxicillin',condition:'First choice when antibiotic treatment indicated',ageMin:6,ageMax:156,phases:[{...phase(45,2000,2),range:[40,45]}],preps:AMOX,source:'AAP EQIPP — AOM',ref:AAP_AOM,note:'Uncomplicated AOM. Observation may be appropriate. Duration depends on age and severity. AAP cap 2 g/dose; UCSF uses a lower usual cap (1 g/dose). Follow the approved local maximum.'},
+    {id:'aom-clav',name:'Amoxicillin–clavulanate',condition:'Recent amoxicillin, purulent conjunctivitis or failure of amoxicillin',ageMin:6,ageMax:156,weightMax:40,phases:[phase(45,2000,2)],preps:CLAV_HIGH,source:'AAP EQIPP — AOM',ref:AAP_AOM,extra:ES_LABEL,note:'Use only 14:1 suspension; 90 mg/kg/day amoxicillin + approximately 6.4 mg/kg/day clavulanate. Do not substitute 4:1 or 7:1. Reassess clinical failure.'}
+  ],
+  'Pharyngitis or Tonsillitis':[
+    {id:'gas-bid',name:'Amoxicillin — twice daily',condition:'Confirmed group A streptococcal pharyngitis',ageMin:36,phases:[phase(25,500,2)],preps:AMOX,source:'CDC — GAS pharyngitis',ref:CDC_STREP,note:'10 days. Do not treat viral pharyngitis. Under age 3 requires individualized evaluation.'},
+    {id:'gas-daily',name:'Amoxicillin — once daily',condition:'Confirmed group A streptococcal pharyngitis',ageMin:36,phases:[phase(50,1000,1)],preps:AMOX,source:'CDC — GAS pharyngitis',ref:CDC_STREP,note:'10 days. This is an alternative schedule; do not combine with twice-daily dosing.'},
+    {id:'gas-cephalexin',name:'Cephalexin',condition:'Alternative for selected non-immediate penicillin allergy',ageMin:36,phases:[phase(20,500,2)],preps:CEPHALEXIN,source:'CDC — GAS pharyngitis',ref:CDC_STREP,note:'10 days. Avoid in immediate-type penicillin hypersensitivity.'}
+  ],
+  'Acute Bacterial Rhinosinusitis (ABRS)':[
+    {id:'sinus-amox',name:'Amoxicillin',condition:'Non-severe bacterial sinusitis when antibiotics indicated',ageMin:12,phases:[phase(45,1000,2)],preps:AMOX,source:'UCSF — acute bacterial sinusitis',ref:UCSF+'acute-bacterial-sinusitis-0',note:'Typical course 10 days. Observation may be appropriate for persistent symptoms alone.'},
+    {id:'sinus-clav',name:'Amoxicillin–clavulanate',condition:'Severe bacterial sinusitis; 14:1 suspension',ageMin:12,ageMax:156,weightMax:40,phases:[phase(45,2000,2)],preps:CLAV_HIGH,source:'UCSF — acute bacterial sinusitis',ref:UCSF+'acute-bacterial-sinusitis-0',extra:ES_LABEL,note:'High-dose amoxicillin component. Severe disease or suspected orbital/intracranial complication requires clinical assessment. Typical course 10 days; verify local maximum.'}
+  ],
+  'CAP - Infants and Children (PCAP A/B - Non-severe)':[
+    {id:'cap-amox',name:'Amoxicillin',condition:'Outpatient suspected typical bacterial CAP',ageMin:3,phases:[phase(45,1000,2)],preps:AMOX,source:'UCSF — pediatric CAP',ref:UCSF+'community-acquired-pneumonia',note:'5 days for uncomplicated outpatient CAP. Antibiotics are not routinely indicated for viral illness.'},
+    {id:'cap-azith',name:'Azithromycin',condition:'Suspected atypical bacterial CAP in school-aged children',ageMin:72,phases:AZ_PHASES,preps:AZITH,source:'UCSF — pediatric CAP',ref:UCSF+'community-acquired-pneumonia',note:'5-day course with distinct loading and subsequent daily doses. Consider QT risk, interactions and local resistance.'}
+  ],
+  'Pertussis (Whooping Cough)':[
+    {id:'pert-infant',name:'Azithromycin — infant',condition:'Pertussis treatment, age 1 to under 6 months',ageMin:1,ageMax:6,phases:[{label:'Days 1–5',times:1,mgKg:10}],preps:AZITH,source:'UCSF — pertussis',ref:UCSF+'pertussis',note:'Young infants are high risk. Neonates require individualized management. Review hepatic function, QT risk and contacts.'},
+    {id:'pert-child',name:'Azithromycin — age ≥6 months',condition:'Pertussis treatment',ageMin:6,phases:AZ_PHASES,preps:AZITH,source:'UCSF — pertussis',ref:UCSF+'pertussis',note:'5-day course. Review QT risk, interactions, exposure management and local public health guidance.'}
+  ],
+  'Influenza':[
+    {id:'flu-oselt',name:'Oseltamivir',condition:'Treatment (not prophylaxis), age 1 year or older',ageMin:12,phases:[{label:'5 days',times:2,bands:[[15,30],[23,45],[40,60],[Infinity,75]]}],preps:OSELT,source:'CDC — influenza antivirals, table 2',ref:'https://www.cdc.gov/flu/hcp/antivirals/summary-clinicians.html',note:'Infants under 1 year, preterm infants, renal impairment and severe hospitalized influenza need separate dose/duration review.'}
+  ],
+  'Cellulitis (Non-Purulent)':[
+    {id:'cell-ceph',name:'Cephalexin',condition:'Non-severe non-purulent cellulitis, outpatient',ageMin:3,phases:[phase(25,500,3)],preps:CEPHALEXIN,source:'UCSF — cellulitis',ref:UCSF+'cellulitis-0',note:'Typically 5 days. Not an abscess or severe/systemic infection; consider MRSA risk, allergy and local susceptibility.'}
+  ],
+  'Cat, Dog, or Human Bites':[
+    {id:'bite-clav',name:'Amoxicillin–clavulanate',condition:'High-risk bite prophylaxis or treatment of uncomplicated infection',ageMin:3,weightMaxExclusive:40,phases:[phase(22.5,875,2)],preps:CLAV_STANDARD,source:'UCSF — bite wound',ref:UCSF+'bite-wound',extra:STANDARD_LABEL,note:'Prophylaxis 3–5 days; established infection usually 7–10 days. Use 7:1 suspension. Assess wound care, rabies and tetanus prophylaxis.'}
+  ],
+  'Pediatric Urinary Tract Infections':[
+    {id:'uti-ceph',name:'Cephalexin',condition:'Community-onset UTI, 2 months through 12 years, suitable for oral treatment',ageMin:2,ageMax:156,phases:[phase(25,500,3)],preps:CEPHALEXIN,source:'UCSF — community-onset UTI',ref:UCSF+'urinary-tract-infections-community-onset',note:'Typically 7 days; collect urine and adjust for culture/local antibiogram. Not a neonatal, septic, complicated or hospital-onset regimen.'},
+    {id:'uti-cystitis',name:'Cephalexin',condition:'Uncomplicated cystitis in adolescents older than 12 years',ageMin:156,phases:[phase(25,500,2)],preps:CEPHALEXIN,source:'UCSF — community-onset UTI',ref:UCSF+'urinary-tract-infections-community-onset',note:'3–5 days. Not febrile UTI or pyelonephritis. Confirm susceptibilities.'}
+  ],
+  'Infective Endocarditis Prophylaxis (Dental Procedures)':[
+    {id:'ie-amox',name:'Amoxicillin',condition:'Eligible high-risk cardiac condition and invasive dental procedure',ageMin:3,phases:[phase(50,2000,0,'Single dose 30–60 min before procedure')],preps:AMOX,source:'AHA — endocarditis prophylaxis',ref:AHA_PROPH,note:'Only for specified high-risk cardiac conditions and eligible dental procedures. Not routine prophylaxis.'},
+    {id:'ie-ceph',name:'Cephalexin',condition:'Eligible prophylaxis, selected penicillin allergy',ageMin:3,phases:[phase(50,2000,0,'Single dose 30–60 min before procedure')],preps:CEPHALEXIN,source:'AHA — endocarditis prophylaxis',ref:AHA_PROPH,note:'Avoid if history of penicillin/ampicillin anaphylaxis, angioedema or urticaria.'}
+  ]
+};
+
+const eligible=(r:Regimen,weight:number,age:number)=>Number.isFinite(weight)&&weight>0&&weight<=200&&Number.isFinite(age)&&age>=r.ageMin&&age<(r.ageMax??216)&&(r.weightMax===undefined||weight<=r.weightMax)&&(r.weightMaxExclusive===undefined||weight<r.weightMaxExclusive);
+const calculate=(phase:Phase,weight:number,rate?:number):number=>{
+  if(!Number.isFinite(weight)||weight<=0||weight>200)return NaN;
+  if(phase.bands)return phase.bands.find(([maxWeight])=>weight<=maxWeight)?.[1]??NaN;
+  const mgKg=rate??phase.mgKg;
+  if(mgKg===undefined||!Number.isFinite(mgKg)||mgKg<=0)return NaN;
+  if(phase.range && (mgKg<phase.range[0]||mgKg>phase.range[1]))return NaN;
+  if(!phase.range && mgKg!==phase.mgKg)return NaN;
+  return Math.min(weight*mgKg,phase.max??Infinity);
+};
+const volume=(dose:number,prep:Prep|undefined):number=>{
+  if(!prep||!Number.isFinite(dose)||dose<=0||!Number.isFinite(prep.mg)||prep.mg<=0||!Number.isFinite(prep.ml)||prep.ml<=0)return NaN;
+  const ml=dose*prep.ml/prep.mg;
+  return Number.isFinite(ml)&&ml>0?ml:NaN;
+};
+const format=(value:number)=>!Number.isFinite(value)?'—':value>0&&value<0.01?'<0.01':String(Number(value.toFixed(2)));
+const interval=(times:number)=>times===0?'Once':times===1?'q24h':times===2?'q12h':'q8h';
+
+function SwipeChoice({items,index,onChange,label}:{items:string[];index:number;onChange:(i:number)=>void;label:string}){
+  const start=React.useRef<{x:number;y:number}|null>(null);
+  const move=(delta:number)=>onChange(Math.max(0,Math.min(items.length-1,index+delta)));
+  return <div role="group" aria-label={label} className="flex items-center rounded-xl bg-slate-800/80 border border-slate-700/50"
+    onTouchStart={e=>{start.current={x:e.touches[0].clientX,y:e.touches[0].clientY}}}
+    onTouchCancel={()=>{start.current=null}}
+    onTouchEnd={e=>{const origin=start.current; start.current=null;if(!origin)return;const dx=e.changedTouches[0].clientX-origin.x,dy=e.changedTouches[0].clientY-origin.y;if(Math.abs(dx)>35&&Math.abs(dx)>Math.abs(dy))move(dx<0?1:-1)}}
+  >
+    <button type="button" aria-label={'Previous '+label} disabled={index===0} onClick={()=>move(-1)} className="shrink-0 w-10 h-10 text-xl text-blue-400 disabled:opacity-25">‹</button>
+    <div aria-live="polite" className="flex-1 min-w-0 px-1 text-center text-xs font-bold text-slate-100 break-words">{items[index]} {items.length>1&&<span className="block text-[9px] font-normal text-slate-400">{index+1}/{items.length}</span>}</div>
+    <button type="button" aria-label={'Next '+label} disabled={index===items.length-1} onClick={()=>move(1)} className="shrink-0 w-10 h-10 text-xl text-blue-400 disabled:opacity-25">›</button>
+  </div>;
+}
+
+const RegimenDose:React.FC<{regimen:Regimen;weight:number;ageMonths:number}>=({regimen:r,weight,ageMonths})=>{
+  const [rate,setRate]=useState(r.phases[0].mgKg??0);
+  const [prepIndex,setPrepIndex]=useState(0);
+  const [customMg,setCustomMg]=useState('');
+  const [customMl,setCustomMl]=useState('5');
+  const combination=r.preps.some(p=>p.clav!==undefined);
+  const hasCustom=!combination;
+  const choices=['Select actual preparation',...r.preps.map(p=>p.label),...(hasCustom?['Custom liquid strength']:[])];
+  const custom=hasCustom&&prepIndex===choices.length-1;
+  const prep:Prep|undefined=prepIndex===0?undefined:custom?{label:'Custom',mg:Number(customMg),ml:Number(customMl)}:r.preps[prepIndex-1];
+  const valid=eligible(r,weight,ageMonths);
+  const showClav=combination&&r.name.includes('clavulanate');
+  const basis=showClav?' amoxicillin':'';
+  const ranged=r.phases[0].range;
+  const ageLabel=(r.ageMin%12===0?r.ageMin/12+' yr':r.ageMin+' mo')+' to '+((r.ageMax??216)%12===0?'under '+(r.ageMax??216)/12+' yr':'under '+(r.ageMax??216)+' mo');
+  return <div className="space-y-2">
+    <p className="text-xs leading-snug font-semibold text-slate-200">{r.condition}</p>
+    <p className="text-[10px] text-slate-400">Age: {ageLabel}{r.weightMax!==undefined?' • weight ≤'+r.weightMax+' kg':r.weightMaxExclusive!==undefined?' • weight under '+r.weightMaxExclusive+' kg':''}</p>
+    {ranged&&<div className="space-y-1">
+      <div className="flex justify-between text-xs"><span className="text-slate-400">Daily dose target</span><span className="font-bold text-blue-300">{format(rate*r.phases[0].times)} mg/kg/day</span></div>
+      <input aria-label="Amoxicillin daily dose target" type="range" min={ranged[0]*r.phases[0].times} max={ranged[1]*r.phases[0].times} step={1} value={rate*r.phases[0].times} onChange={e=>setRate(Number(e.target.value)/r.phases[0].times)} className="w-full accent-blue-500"/>
+    </div>}
+    <SwipeChoice items={choices} index={prepIndex} onChange={setPrepIndex} label="preparation"/>
+    {custom&&<div className="grid grid-cols-2 gap-2 text-xs text-slate-300">
+      <label>Drug mg<input type="number" min="0.01" step="any" inputMode="decimal" aria-label="Custom drug milligrams" className="block w-full bg-slate-800 rounded-lg p-2 text-base text-white" value={customMg} onChange={e=>setCustomMg(e.target.value)}/></label>
+      <label>In mL<input type="number" min="0.01" step="any" inputMode="decimal" aria-label="Custom preparation milliliters" className="block w-full bg-slate-800 rounded-lg p-2 text-base text-white" value={customMl} onChange={e=>setCustomMl(e.target.value)}/></label>
+    </div>}
+    {!valid&&<p className="text-xs text-amber-300" role="status">{!Number.isFinite(weight)||!Number.isFinite(ageMonths)?'Enter age and weight above to calculate.':'Age or weight outside this reviewed regimen. Do not extrapolate.'}</p>}
+    <div className="space-y-1.5">
+      {r.phases.map((p,i)=>{
+        const target=p.range?rate:p.mgKg;
+        const mg=valid?calculate(p,weight,target):NaN;
+        const ml=volume(mg,prep);
+        const clav=showClav&&prep?.clav!==undefined&&Number.isFinite(ml)?ml*prep.clav/prep.ml:NaN;
+        const capped=valid&&target!==undefined&&p.max!==undefined&&weight*target>p.max;
+        return <div key={i} className="rounded-xl bg-blue-600/15 border border-blue-500/30 px-3 py-2">
+          <div className="flex justify-between gap-2 items-baseline"><span className="text-[10px] font-black uppercase text-blue-300">{p.label}</span><span className="text-xs text-slate-300">PO • {interval(p.times)}</span></div>
+          <div className="flex items-baseline justify-between gap-2">
+            <div className="min-w-0"><span className="text-2xl font-black text-white">{format(mg)}</span><span className="text-xs text-slate-300"> mg{basis}/dose</span></div>
+            {prepIndex>0&&<div className="text-right"><span className="text-xl font-black text-blue-200">{format(ml)}</span><span className="text-xs text-slate-300"> mL/dose</span></div>}
+          </div>
+          {Number.isFinite(clav)&&<p className="text-xs text-slate-300">+ {format(clav)} mg clavulanate/dose</p>}
+          <p className="text-[10px] text-slate-400">{p.bands?'Weight band':format(target??NaN)+' mg/kg/dose'}{p.max!==undefined?' • max '+p.max+' mg/dose':''}{capped?' • cap applied':''}{p.times>0&&valid?' • '+format(mg*p.times)+' mg'+basis+'/day':''}</p>
+        </div>
+      })}
     </div>
-    
-    {population==="pediatric" && item.pediatric && (
-      <div className="space-y-2 p-2 bg-pink-500/5 border border-pink-500/10 rounded-2xl">
-        <div className="flex items-center gap-2">
-          <i className="fas fa-child text-pink-500 text-xs"></i>
-          <span className="text-[10px] font-black text-pink-500 uppercase tracking-widest">Pediatric</span>
-        </div>
-        <div className="grid gap-3">
-           <div>
-             <p className="text-[9px] font-black text-slate-500 uppercase mb-1">1st Line Regimen</p>
-             <p className="text-xs text-slate-200 font-semibold leading-relaxed">{item.pediatric.firstLine}</p>
-             {item.disease==="Acute Otitis Media (AOM)"&&<AomDose weight={weight}/>}
-           </div>
-           {item.pediatric.secondLine && (
-             <div>
-               <p className="text-[9px] font-black text-slate-500 uppercase mb-1">2nd Line / Alternatives</p>
-               <p className="text-xs text-slate-400 font-medium leading-relaxed">{item.pediatric.secondLine}</p>
-             </div>
-           )}
-        </div>
-      </div>
-    )}
+    {custom&&(!prep||!Number.isFinite(prep.mg)||prep.mg<=0||!Number.isFinite(prep.ml)||prep.ml<=0)&&<p className="text-xs text-amber-300">Enter a positive, actual labeled concentration to calculate mL.</p>}
+    <p className="text-[11px] text-slate-400 leading-snug">{r.note}</p>
+    <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs"><a className="text-blue-400 underline" href={r.ref} target="_blank" rel="noopener noreferrer">{r.source}</a>{r.extra&&<a className="text-blue-400 underline" href={r.extra} target="_blank" rel="noopener noreferrer">Product label</a>}</div>
+    <p className="text-[10px] text-amber-200">Verify indication, allergy, renal/hepatic function, actual liquid strength and local policy; round to a measurable volume with pharmacy guidance.</p>
+  </div>;
+};
 
-    {population==="adult" && item.adult && (
-      <div className="space-y-2 p-2 bg-blue-500/5 border border-blue-500/10 rounded-2xl">
-        <div className="flex items-center gap-2">
-          <i className="fas fa-user text-blue-500 text-xs"></i>
-          <span className="text-[10px] font-black text-blue-500 uppercase tracking-widest">Adult</span>
-        </div>
-        <div className="grid gap-3">
-           <div>
-             <p className="text-[9px] font-black text-slate-500 uppercase mb-1">1st Line Regimen</p>
-             <p className="text-xs text-slate-200 font-semibold leading-relaxed">{item.adult.firstLine}</p>
-           </div>
-           {item.adult.secondLine && (
-             <div>
-               <p className="text-[9px] font-black text-slate-500 uppercase mb-1">2nd Line / Alternatives</p>
-               <p className="text-xs text-slate-400 font-medium leading-relaxed">{item.adult.secondLine}</p>
-             </div>
-           )}
-        </div>
-      </div>
-    )}
+const ReviewedDose:React.FC<{regimens:Regimen[];weight:number;ageMonths:number}>=({regimens,weight,ageMonths})=>{
+  const [selected,setSelected]=useState(0);
+  const r=regimens[selected];
+  return <div className="rounded-xl border border-blue-500/20 bg-slate-950 p-2.5 space-y-2">
+    <div className="flex items-center justify-between gap-1"><span className="text-[10px] uppercase font-black text-blue-400">Referenced dose calculator</span><span className="text-[10px] text-slate-500">Pedia</span></div>
+    <SwipeChoice label="regimen" items={regimens.map(r=>r.name+" · "+r.condition)} index={selected} onChange={setSelected}/>
+    <RegimenDose key={r.id} regimen={r} weight={weight} ageMonths={ageMonths}/>
+  </div>;
+};
 
-    {population==="pediatric"&&item.pediatric&&item.disease!=="Acute Otitis Media (AOM)"&&<p className="text-xs text-amber-200">Reference only: automated regimen calculation pending clinical review.</p>}
-    {item.remarks && (
-      <div className="pt-4 border-t border-slate-800">
-        <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest mb-2 flex items-center gap-2">
-          <i className="fas fa-info-circle text-blue-500"></i> Clinical Remarks
-        </p>
-        <p className="text-[11px] text-slate-400 italic leading-relaxed">{item.remarks}</p>
-      </div>
-    )}
-  </div>
-);
-
-const AomDose: React.FC<{weight:number}> = ({weight})=>{
- const [dose,setDose]=useState(90);
- const [prep,setPrep]=useState(0);
- const [custom,setCustom]=useState('');
- const [age,setAge]=useState('');
- const strengths=[125,250];
- const valid=Number.isFinite(weight)&&weight>0&&Number(age)>=6;
- const mg=Math.min(weight*dose/2,2000);
- const concentration=prep===2?Number(custom)/5:strengths[prep]/5;
- const start=React.useRef<number|null>(null);
- return <div className="bg-slate-950 rounded-xl p-3 space-y-2">
- <label className="text-xs text-slate-300">Age (months) <input type="number" min="6" value={age} onChange={e=>setAge(e.target.value)} className="w-20 bg-slate-800 rounded p-1 text-white"/></label>
- <p className="text-xs text-slate-300">Amoxicillin · {dose} mg/kg/day · PO q12h</p>
- <input aria-label="Amoxicillin daily dose" type="range" min={80} max={90} step={1} value={dose} onChange={e=>setDose(Number(e.target.value))} className="w-full accent-blue-600"/>
- <div className="flex items-center bg-blue-950/30 rounded-xl" onTouchStart={e=>{start.current=e.touches[0].clientX}} onTouchEnd={e=>{if(start.current===null)return;const dx=e.changedTouches[0].clientX-start.current;start.current=null;if(Math.abs(dx)>30)setPrep(p=>Math.max(0,Math.min(2,p+(dx<0?1:-1))))}}><button aria-label="Previous preparation" disabled={prep===0} onClick={()=>setPrep(p=>p-1)} className="p-3 text-blue-400">‹</button><span className="flex-1 text-center text-xs text-white">{prep===2?'Custom':strengths[prep]+' mg/5 mL'}</span><button aria-label="Next preparation" disabled={prep===2} onClick={()=>setPrep(p=>p+1)} className="p-3 text-blue-400">›</button></div>
- {prep===2&&<label className="text-xs text-slate-300">Actual mg per 5 mL <input type="number" min="0" value={custom} onChange={e=>setCustom(e.target.value)} className="w-24 bg-slate-800 p-2 rounded"/></label>}
- <div className="bg-blue-600 rounded-xl p-3 text-center text-white"><p className="text-xs">Every 12 hours</p><p className="text-2xl font-black">{valid?Number(mg.toFixed(2)):'—'} mg</p><p className="text-lg">{valid&&concentration>0&&Number.isFinite(concentration)?Number((mg/concentration).toFixed(2)):'—'} mL/dose</p>{valid&&<p className="text-xs">{Number((mg*2).toFixed(2))} mg/day · AAP cap 2000 mg/dose</p>}</div>
- <p className="text-xs text-amber-200">For children 6 months or older with uncomplicated AOM when antibiotics indicated. Verify renal function, allergy, actual formulation and local maximum. Duration depends on age and severity. UCSF uses a lower maximum of 1000 mg/dose.</p>
- <a className="text-xs text-blue-400 underline" href="https://eqipp.aap.org/File%20Library/Courses/Antibiotics/FlowchartAOM.pdf" target="_blank" rel="noopener noreferrer">AAP AOM dosing reference</a>
- <p className="text-xs text-slate-400">Alternative co-amoxiclav calculation pending formulation-specific review.</p>
- </div>;
+const DiseaseCard:React.FC<{item:AntimicrobialGuideEntry;weight:number;ageMonths:number;population:'pediatric'|'adult'}>=({item,weight,ageMonths,population})=>{
+  const regimens=population==='pediatric'?REVIEWED[item.disease]:undefined;
+  const legacy=population==='pediatric'?item.pediatric:item.adult;
+  return <article className="bg-slate-900 p-3 rounded-2xl border border-slate-800 shadow-lg space-y-2">
+    <div className="space-y-0.5">
+      <h4 className="text-base font-black text-white leading-tight uppercase tracking-tight">{item.disease}</h4>
+      <p className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{item.system}</p>
+    </div>
+    {regimens&&<ReviewedDose regimens={regimens} weight={weight} ageMonths={ageMonths}/>}
+    {legacy&&<details className="rounded-xl border border-slate-800 p-2 space-y-2">
+      <summary className="cursor-pointer text-xs font-bold text-slate-400">{regimens?'Original guide (not fully reviewed)':'Reference only — verify before use'}</summary>
+      <p className="text-[11px] text-amber-300">Original imported text may contain outdated or ambiguous regimens. Do not use as an automated prescription; check current guidelines and local antibiogram.</p>
+      <p className="text-[10px] text-slate-500 uppercase font-bold">Original first-line</p>
+      <p className="text-xs text-slate-300 leading-relaxed">{legacy.firstLine}</p>
+      {legacy.secondLine&&<><p className="text-[10px] text-slate-500 uppercase font-bold">Original alternatives</p><p className="text-xs text-slate-300 leading-relaxed">{legacy.secondLine}</p></>}
+      {item.remarks&&<p className="text-[11px] italic text-slate-400">{item.remarks}</p>}
+    </details>}
+  </article>;
 };
 export default AntimicrobialGuide;
