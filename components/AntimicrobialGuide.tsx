@@ -67,7 +67,7 @@ const AntimicrobialGuide: React.FC<Props> = ({ initialSearch, onDeepLinkUsed }) 
           </div>
         </div>
         {population==='pediatric' && <div className="flex items-center gap-2 mt-2">
-          <label className="flex flex-1 min-w-0 items-center gap-2 text-xs text-slate-400">Age
+          <label className="flex flex-1 min-w-0 items-center gap-2 text-xs text-slate-400">Age (optional)
             <input aria-label={'Age in '+ageUnit} type="number" min="0" step="any" inputMode="decimal" value={age} onChange={e=>setAge(e.target.value)} placeholder="—" className="w-full min-w-0 bg-slate-950 border border-slate-800 rounded-lg px-2 py-1.5 text-base text-white font-bold outline-none"/>
           </label>
           <div className="flex shrink-0 rounded-lg p-0.5 bg-slate-950 border border-slate-800">{(['years','months'] as const).map(u=><button key={u} aria-pressed={ageUnit===u} onClick={()=>{if(u!==ageUnit){setAge(age.trim()===''?'':String(Number((Number(age)*(u==='months'?12:1/12)).toPrecision(12))));setAgeUnit(u);}}} className={'rounded-md px-2 py-1.5 text-xs '+(ageUnit===u?'bg-blue-600 text-white':'text-slate-400')}>{u==='years'?'yr':'mo'}</button>)}</div>
@@ -189,7 +189,7 @@ const REVIEWED:Record<string,Regimen[]>={
   ]
 };
 
-const eligible=(r:Regimen,weight:number,age:number)=>Number.isFinite(weight)&&weight>0&&weight<=200&&Number.isFinite(age)&&age>=r.ageMin&&age<(r.ageMax??216)&&(r.weightMax===undefined||weight<=r.weightMax)&&(r.weightMaxExclusive===undefined||weight<r.weightMaxExclusive);
+const eligible=(r:Regimen,weight:number,age:number)=>Number.isFinite(weight)&&weight>0&&weight<=200&&(Number.isNaN(age)||(Number.isFinite(age)&&age>=r.ageMin&&age<(r.ageMax??216)))&&(r.weightMax===undefined||weight<=r.weightMax)&&(r.weightMaxExclusive===undefined||weight<r.weightMaxExclusive);
 const calculate=(phase:Phase,weight:number,rate?:number):number=>{
   if(!Number.isFinite(weight)||weight<=0||weight>200)return NaN;
   if(phase.bands)return phase.bands.find(([maxWeight])=>weight<=maxWeight)?.[1]??NaN;
@@ -248,7 +248,8 @@ const RegimenDose:React.FC<{regimen:Regimen;weight:number;ageMonths:number}>=({r
       <label>Drug mg<input type="number" min="0.01" step="any" inputMode="decimal" aria-label="Custom drug milligrams" className="block w-full bg-slate-800 rounded-lg p-2 text-base text-white" value={customMg} onChange={e=>setCustomMg(e.target.value)}/></label>
       <label>In mL<input type="number" min="0.01" step="any" inputMode="decimal" aria-label="Custom preparation milliliters" className="block w-full bg-slate-800 rounded-lg p-2 text-base text-white" value={customMl} onChange={e=>setCustomMl(e.target.value)}/></label>
     </div>}
-    {!valid&&<p className="text-xs text-amber-300" role="status">{!Number.isFinite(weight)||!Number.isFinite(ageMonths)?'Enter age and weight above to calculate.':'Age or weight outside this reviewed regimen. Do not extrapolate.'}</p>}
+    {Number.isNaN(ageMonths)&&<p className="text-xs text-amber-300">Age not entered: calculation assumes clinician-selected regimen is appropriate for the displayed age range. Not a neonatal regimen.</p>}
+    {!valid&&<p className="text-xs text-amber-300" role="status">{!Number.isFinite(weight)?'Enter weight above to calculate.':'Age or weight outside this reviewed regimen. Do not extrapolate.'}</p>}
     <div className="space-y-1.5">
       {r.phases.map((p,i)=>{
         const target=p.range?rate:p.mgKg;
@@ -305,7 +306,7 @@ const DiseaseCard:React.FC<{item:AntimicrobialGuideEntry;weight:number;ageMonths
         <h4 className="text-sm font-black text-white leading-tight uppercase tracking-tight">{item.disease}</h4>
         <div className="flex flex-wrap gap-x-2 gap-y-0.5 items-center">
           <span className="text-[9px] font-black text-slate-500 uppercase tracking-widest">{item.system}</span>
-          {regimens?<span className="text-[10px] font-semibold text-blue-300">Dose calculator · <span className={needsAge||needsWeight?'text-amber-300':'text-slate-400'}>{needsAge?'Age required':'Age entered'}{needsWeight?' • Weight required':''}</span></span>:<span className="text-[10px] font-semibold text-slate-400">Reference only</span>}
+          {regimens?<span className="text-[10px] font-semibold text-blue-300">Dose calculator · <span className={needsAge||needsWeight?'text-amber-300':'text-slate-400'}>{needsAge?'Age optional':'Age entered'}{needsWeight?' • Weight required':''}</span></span>:<span className="text-[10px] font-semibold text-slate-400">Reference only</span>}
         </div>
       </div>
       <i aria-hidden="true" className="fas fa-chevron-down shrink-0 text-xs text-slate-400 transition-transform group-open/disease:rotate-180"></i>
