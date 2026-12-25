@@ -19,6 +19,7 @@ const VasopressorCalculator: React.FC = () => {
  const [volumeIndex,setVolumeIndex]=useState(0);
  const [dose,setDose]=useState(0);
  const [confirmed,setConfirmed]=useState(false);
+ const [stockIndex,setStockIndex]=useState(0);
  const [stockMg,setStockMg]=useState('');
  const [stockMl,setStockMl]=useState('');
  const [custom,setCustom]=useState(false);
@@ -28,6 +29,8 @@ const VasopressorCalculator: React.FC = () => {
  const config=VASOPRESSOR_CONFIG[drug];
  const amount=custom?Number(customAmount):config.amounts[amountIndex];
  const enteredVolume=custom?Number(customVolume):config.diluents[volumeIndex];
+ const presets: [number,number][][]=[[[200,5],[400,10]],[[250,20]],[[4,4]]];
+ const choices=presets[drug];
  const stock=Number(stockMg)/Number(stockMl);
  const withdrawal=amount/stock;
  const volume=enteredVolume+(mode==='diluent'?withdrawal:0);
@@ -40,10 +43,11 @@ const VasopressorCalculator: React.FC = () => {
  return <div className="flex-1 min-h-0 overflow-y-auto bg-slate-950 p-3 pb-16 font-sans">
  <div className="bg-slate-900 border border-slate-800 rounded-3xl p-3 space-y-3 shadow-xl">
  <div className="flex items-center gap-3"><label htmlFor="pressor-weight" className="text-[10px] font-black text-slate-400 uppercase">Weight (kg)</label><input id="pressor-weight" type="number" inputMode="decimal" min="0.01" step="any" value={weight} onChange={e=>{setWeight(e.target.value);setConfirmed(false)}} placeholder="0.0" className="min-w-0 flex-1 bg-blue-950/30 border border-blue-900/40 rounded-xl p-2 text-xl font-black text-white outline-none focus:border-blue-500"/></div>
- <Picker label="Vasoactive drug · swipe or tap" options={VASOPRESSOR_CONFIG.map(d=>d.name)} index={drug} change={i=>{setDrug(i);setAmountIndex(0);setVolumeIndex(0);setDose(0);setStockMg('');setStockMl('');setCustomAmount('');setCustomVolume('');setConfirmed(false)}}/>
- <div className="grid grid-cols-2 gap-2">
+ <Picker label="Vasoactive drug · swipe or tap" options={VASOPRESSOR_CONFIG.map(d=>d.name)} index={drug} change={i=>{setDrug(i);setAmountIndex(0);setVolumeIndex(0);setDose(0);setStockIndex(0);setStockMg('');setStockMl('');setCustomAmount('');setCustomVolume('');setConfirmed(false)}}/>
+ <Picker label="Stock preparation · verify vial label" options={['Select actual strength',...choices.map(([mg,ml])=>mg+' mg / '+ml+' mL'),'Custom']} index={stockIndex} change={i=>{setStockIndex(i);const p=choices[i-1];setStockMg(p?String(p[0]):'');setStockMl(p?String(p[1]):'');setConfirmed(false)}}/>
+ {stockIndex===choices.length+1&&<div className="grid grid-cols-2 gap-2">
  {([['Stock drug mg',stockMg,setStockMg],['Stock volume mL',stockMl,setStockMl]] as const).map(([label,value,setter])=><label key={label} className="text-xs text-slate-300">{label}<input type="number" min="0" step="any" inputMode="decimal" value={value} onChange={e=>{setter(e.target.value);setConfirmed(false)}} className="w-full bg-blue-950/30 rounded-xl p-2 text-white"/></label>)}
- </div>
+ </div>}
  {drug===2&&<p className="text-xs text-amber-200">Enter norepinephrine base equivalent, not salt mass.</p>}
  <div className="flex gap-2">{(['final','diluent'] as const).map(m=><button key={m} onClick={()=>{setMode(m);setConfirmed(false)}} className={'flex-1 rounded-lg p-2 text-xs '+(mode===m?'bg-blue-600 text-white':'bg-slate-800 text-slate-300')}>{m==='final'?'Final solution':'Diluent only'}</button>)}</div>
  <label className="text-xs text-slate-300"><input type="checkbox" checked={custom} onChange={e=>{setCustom(e.target.checked);setConfirmed(false)}}/> Custom amount and volume</label>
