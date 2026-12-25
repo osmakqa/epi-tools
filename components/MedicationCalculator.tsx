@@ -13,22 +13,22 @@ const ParacetamolDose: React.FC<{weight:number;age:number}>=({weight,age})=>{
  const [route,setRoute]=useState('oral');
  const [dose,setDose]=useState(15);
  const [prep,setPrep]=useState(2);
- const [schedule,setSchedule]=useState('q6');
+ const [ivDose,setIvDose]=useState(15);
  const oral=route==='oral';
  const validAge=Number.isFinite(age)&&age>=1/12&&age<18;
  const ivValid=validAge&&age>=2;
- const target=oral?dose:schedule==='q4'?12.5:15;
+ const target=oral?dose:ivDose;
  const cap=oral?1000:weight<50?750:1000;
- const daily=Math.min(weight*(oral||schedule==='q4'?75:60),oral||weight>=50?4000:3750);
+ const daily=Math.min(weight*(oral?75:60),oral||weight>=50?4000:3750);
  const valid=Number.isFinite(weight)&&weight>0&&(oral?validAge:ivValid);
  const mg=Math.min(weight*target,cap);
- const concentration=oral?[100,25,50][prep]:10;
+ const concentration=[100,25,50][prep];
  return <div className="space-y-2 border border-slate-800 rounded-xl p-2">
  <Dropdown label="Route" options={['Oral','IV infusion']} index={oral?0:1} change={i=>setRoute(i===0?'oral':'iv')}/>
- {oral?<Dropdown label="Preparation" options={['100 mg/mL drops','125 mg/5 mL','250 mg/5 mL']} index={prep} change={setPrep}/>:<p className="text-xs text-slate-300">IV preparation: 10 mg/mL · infuse over 15 minutes</p>}
- {oral?<><p className="text-xs text-blue-300">{dose} mg/kg/dose · q4–6h PRN</p><input aria-label="Paracetamol dose" type="range" min={10} max={15} step={0.5} value={dose} onChange={e=>setDose(Number(e.target.value))} className="w-full accent-blue-500"/></>:<Dropdown label="Interval" options={['15 mg/kg q6h','12.5 mg/kg q4h']} index={schedule==='q6'?0:1} change={i=>setSchedule(i===0?'q6':'q4')}/>}
- <div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-2xl font-black">{valid?Number(mg.toFixed(2)):'—'} mg</p><p className="text-lg">{valid?Number((mg/concentration).toFixed(2)):'—'} mL/dose</p><p className="text-xs">Daily limit: {valid?Number(daily.toFixed(1)):'—'} mg from all routes</p></div>
- <p className="text-xs text-slate-300">{oral?'Reference: 10–15 mg/kg/dose; maximum 5 doses/24 h.':'Reference: 12.5 mg/kg q4h or 15 mg/kg q6h; age ≥2 years.'}</p>
+ {oral?<Dropdown label="Preparation" options={['100 mg/mL drops','125 mg/5 mL','250 mg/5 mL']} index={prep} change={setPrep}/>:<p className="text-xs text-slate-300">IV infusion over 15 minutes · order in mg</p>}
+ {oral?<><p className="text-xs text-blue-300">{dose} mg/kg/dose · q4–6h PRN</p><input aria-label="Paracetamol dose" type="range" min={10} max={15} step={0.5} value={dose} onChange={e=>setDose(Number(e.target.value))} className="w-full accent-blue-500"/></>:<><p className="text-xs text-blue-300">{ivDose} mg/kg/dose · clinician-selected</p><input aria-label="IV paracetamol dose" type="range" min={10} max={15} step={0.5} value={ivDose} onChange={e=>setIvDose(Number(e.target.value))} className="w-full accent-blue-500"/></>}
+ <div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-2xl font-black">{valid?Number(mg.toFixed(2)):'—'} mg</p>{oral&&<p className="text-lg">{valid?Number((mg/concentration).toFixed(2)):'—'} mL/dose</p>}<p className="text-xs">Daily limit: {valid?Number(daily.toFixed(1)):'—'} mg from all routes</p></div>
+ <p className="text-xs text-slate-300">{oral?'Reference: 10–15 mg/kg/dose; maximum 5 doses/24 h.':'Label schedules: 12.5 mg/kg q4h or 15 mg/kg q6h; age ≥2 years. Slider is clinician-selected, not a labeled range. Use q6h for the displayed conservative daily limit (60 mg/kg/day); do not exceed applicable product limits.'}</p>
  {!valid&&<p className="text-xs text-amber-200">{!Number.isFinite(age)?'Enter age in years (decimal for infants).':!oral&&age<2?'Under 2 years: use age-specific IV fever protocol; calculation not enabled.':'Enter eligible pediatric age and positive weight.'}</p>}
  <p className="text-xs text-slate-400">Reduce limits for hepatic risk or malnutrition; check all paracetamol-containing products. Verify actual concentration.</p>
  <a className="text-xs text-blue-400 underline" href={oral?'https://www.dir.iwk.nshealth.ca/Home/DDGDetails/91a6c239-fe7b-e911-80f2-005056b200d2?PatientPopulation=Ped':'https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=acetaminophen+injection'} target="_blank" rel="noopener noreferrer">{oral?'IWK pediatric dosing':'DailyMed acetaminophen injection'}</a>
