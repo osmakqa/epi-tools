@@ -91,6 +91,37 @@ const IbuprofenDose: React.FC<{weight:number}>=({weight})=>{
  const [dose,setDose]=useState(10);const [prep,setPrep]=useState(0);const valid=Number.isFinite(weight)&&weight>0;const mg=Math.min(weight*dose,400);
  return <div className="space-y-2"><Dropdown label="Preparation" options={['100 mg/5 mL','200 mg/5 mL']} index={prep} change={setPrep}/><p className="text-xs text-blue-300">Reference: 5–10 mg/kg/dose · {dose} mg/kg · q6–8h PRN</p><input aria-label="Ibuprofen dose" type="range" min={5} max={10} step={0.5} value={dose} onChange={e=>setDose(Number(e.target.value))} className="w-full accent-blue-500"/><div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-2xl font-black">{valid?Number(mg.toFixed(2)):'—'} mg</p><p>{valid?Number((mg/[20,40][prep]).toFixed(2)):'—'} mL</p><p className="text-xs">Daily limit: {valid?Math.min(weight*40,1200):'—'} mg (conservative OTC cap)</p></div><p className="text-xs text-slate-300">Routine use from 6 months; avoid significant dehydration, renal impairment or NSAID contraindications.</p><a className="text-xs text-blue-400 underline" href="https://www.rch.org.au/clinicalguide/guideline_index/Acute_pain_management/">RCH acute pain</a></div>;
 };
+type SeizureItem={name:string;min:number;max:number;step:number;initial:number;cap?:number;unit?:string;note:string;ref:number;age?:boolean;nasal?:boolean};
+const seizureGroups:SeizureItem[][]=[
+[
+{name:'Midazolam IV/IO',min:0.1,max:0.2,step:0.05,initial:0.15,cap:10,note:'Monitor ventilation; prepare assisted ventilation.',ref:0},
+{name:'Midazolam IN',min:0.2,max:0.3,step:0.05,initial:0.2,cap:10,nasal:true,note:'Verify concentration; divide between nostrils.',ref:1},
+{name:'Midazolam IM',min:0.2,max:0.2,step:0.05,initial:0.2,cap:10,note:'Alternative when IV access unavailable.',ref:0},
+{name:'Midazolam buccal',min:0.3,max:0.3,step:0.05,initial:0.3,cap:10,note:'Verify product and local protocol.',ref:1},
+{name:'Diazepam IV/IO',min:0.3,max:0.3,step:0.1,initial:0.3,cap:10,note:'Slow IV; monitor respiration.',ref:1},
+{name:'Diazepam PR',min:0.5,max:0.5,step:0.1,initial:0.5,cap:20,note:'Emergency protocol dose; licensed rectal products may require age-specific dosing.',ref:0},
+{name:'Lorazepam IV/IO',min:0.1,max:0.1,step:0.05,initial:0.1,cap:4,note:'Monitor respiration.',ref:0}
+],[
+{name:'Levetiracetam IV',min:40,max:60,step:5,initial:60,cap:4500,note:'Infuse over 5–15 minutes per protocol.',ref:1},
+{name:'Phenytoin IV',min:20,max:20,step:1,initial:20,cap:1500,note:'ECG/BP monitoring; maximum 1 mg/kg/min or 50 mg/min, whichever lower. Avoid in Dravet syndrome.',ref:0},
+{name:'Phenobarbital IV',min:20,max:20,step:1,initial:20,cap:1000,note:'Infuse over at least 20–30 min; maximum 1 mg/kg/min; respiratory monitoring.',ref:1},
+{name:'Sodium valproate IV',min:20,max:40,step:5,initial:40,cap:3000,age:true,note:'Age ≥3 years for this protocol. Avoid hepatic disease, POLG disorders and urea cycle disorders. Infuse over 10–15 min per protocol.',ref:1},
+{name:'Fosphenytoin IV',min:20,max:20,step:1,initial:20,cap:1500,unit:'mg PE',note:'ECG/BP monitoring; dose in phenytoin equivalents.',ref:2}
+],[
+{name:'Midazolam infusion',min:0.05,max:2,step:0.05,initial:0.1,unit:'mg/hr',note:'Specialist-directed titration after loading.',ref:3},
+{name:'Midazolam loading',min:0.2,max:0.2,step:0.05,initial:0.2,cap:10,note:'Monitor ventilation and BP.',ref:3},
+{name:'Ketamine loading',min:2,max:2,step:0.5,initial:2,note:'Specialist-directed loading.',ref:3},
+{name:'Ketamine infusion',min:0.5,max:6,step:0.5,initial:1,unit:'mg/hr',note:'Specialist-directed titration.',ref:3},
+{name:'Pentobarbital loading',min:5,max:5,step:1,initial:5,note:'Hemodynamic support may be required.',ref:3},
+{name:'Pentobarbital infusion',min:0.5,max:5,step:0.5,initial:1,unit:'mg/hr',note:'Hemodynamic support may be required.',ref:3},
+{name:'Propofol loading',min:1,max:2,step:0.5,initial:1,note:'Specialist only; risk of hypotension and respiratory depression. Routine continuous infusion excluded due to PRIS risk.',ref:4}
+]];
+const SeizureDose:React.FC<{weight:number}>=({weight})=>{
+ const [stage,setStage]=useState(0);const [index,setIndex]=useState(0);const [dose,setDose]=useState(0.15);const [age,setAge]=useState('');const [stock,setStock]=useState('');
+ const item=seizureGroups[stage][index];const d=Math.max(item.min,Math.min(item.max,dose));const valid=Number.isFinite(weight)&&weight>0&&(!item.age||(age.trim()!==''&&Number(age)>=3&&Number(age)<18));const result=Math.min(item.cap??Infinity,weight*d);const unit=item.unit??'mg';const doseUnit=unit==='mg/hr'?'mg/kg/hr':unit==='mg PE'?'mg PE/kg':'mg/kg/dose';
+ const refs=[['RCUK pediatric emergency algorithms','https://www.resus.org.uk/library/2025-resuscitation-guidelines/paediatric-life-support-guidelines'],['RCH acute seizures','https://www.rch.org.au/clinicalguide/guideline_index/Seizures_-_acute_management/'],['CHOP status epilepticus','https://www.chop.edu/clinical-pathway/status-epilepticus-clinical-pathway'],['Vanderbilt status epilepticus protocol','https://www.vumc.org/childrens-quality-safety/sites/default/files/public_files/CPG_Status%20Epilepticus_04102025.pdf'],['ENLS status epilepticus','https://www.neurocriticalcare.org/education/enls']];
+ return <div className="bg-slate-900 p-2 rounded-xl border border-slate-800 space-y-2"><div className="grid grid-cols-3 gap-1">{['First-line','Second-line','Refractory'].map((s,i)=><button key={s} onClick={()=>{setStage(i);setIndex(0);setDose(seizureGroups[i][0].initial)}} className={stage===i?'bg-blue-600 rounded p-2 text-xs':'bg-slate-800 rounded p-2 text-xs'}>{s}</button>)}</div><Dropdown label="Medication" options={seizureGroups[stage].map(m=>m.name)} index={index} change={i=>{setIndex(i);setDose(seizureGroups[stage][i].initial)}}/><p className="text-xs text-blue-300">Reference: {item.min}{item.max!==item.min?'–'+item.max:''} {doseUnit} · Selected: {Number(d.toFixed(2))}</p>{item.min!==item.max&&<input aria-label="Dose" type="range" min={item.min} max={item.max} step={item.step} value={d} onChange={e=>setDose(Number(e.target.value))} className="w-full accent-blue-500"/>}{stage===0&&index===0&&<div className="flex justify-between text-xs text-slate-400"><span>0.10</span><span>0.15</span><span>0.20</span></div>}{item.age&&<label className="block text-xs">Age (years)<input type="number" value={age} onChange={e=>setAge(e.target.value)} className="block w-full bg-slate-950 rounded p-2"/></label>}{item.nasal&&<label className="block text-xs">Actual stock concentration (mg/mL)<input type="number" value={stock} onChange={e=>setStock(e.target.value)} className="block w-full bg-slate-950 rounded p-2"/></label>}<div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-3xl font-black">{valid?Number(result.toFixed(3)):'—'} {unit}</p>{item.nasal&&<p>{valid&&Number.isFinite(Number(stock))&&Number(stock)>0?Number((result/Number(stock)).toFixed(3)):'—'} mL</p>}{item.cap!==undefined&&<p className="text-xs">Maximum {item.cap} {unit}</p>}</div><p className="text-xs text-slate-300">{item.note}</p><p className="text-xs text-amber-200">{stage===0?'Ongoing convulsive seizure ≥5 min. Repeat benzodiazepine once after 5 min if indicated; count prehospital doses.':stage===2?'PICU / advanced airway management, continuous EEG, ECG, BP and oxygen monitoring; specialist-directed titration.':'Escalate after two appropriate benzodiazepine doses; monitor cardiorespiratory status.'} Not for neonatal seizures.</p><a className="text-xs text-blue-400 underline" href={refs[item.ref][1]} target="_blank" rel="noopener noreferrer">{refs[item.ref][0]}</a></div>;
+};
 const MedicationCalculator: React.FC<Props> = ({ weight, medsList, ageYears=NaN }) => {
   const [selectedMed, setSelectedMed] = useState<Medication>(medsList[0]);
   const [selectedPrep, setSelectedPrep] = useState<DrugPreparation>(medsList[0]?.preparations[0]);
@@ -201,6 +232,7 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList, ageYears=NaN 
     return 'mg/kg';
   }, [selectedMed]);
 
+  if (medsList[0]?.name==="Midazolam (IV)") return <SeizureDose weight={weight}/>;
   if (medsList[0]?.name==="Epinephrine (IV/IO)") return <ResusDose weight={weight}/>;
   if (medsList[0]?.name==="Epinephrine (IM)" || medsList[0]?.category==="ANAPHYLAXIS") return <AnaphylaxisDose weight={weight}/>;
   if (!selectedMed || !selectedPrep) return null;
