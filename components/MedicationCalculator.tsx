@@ -1,6 +1,7 @@
 
 import React, { useState, useMemo, useEffect } from 'react';
 import { Medication, DrugPreparation } from '../types';
+import PediatricAntimicrobialCalculator from './PediatricAntimicrobialCalculator';
 
 const Dropdown: React.FC<{label:string;options:string[];index:number;change:(i:number)=>void}> = ({label,options,index,change})=><label className="block text-[10px] font-bold text-slate-400">{label}<select aria-label={label} value={index} onChange={e=>change(Number(e.target.value))} className="block w-full min-w-0 bg-blue-950/30 border border-blue-900/40 rounded-lg px-2 py-2 text-sm text-white">{options.map((v,i)=><option key={i} value={i} className="bg-slate-900">{v}</option>)}</select></label>;
 interface Props {
@@ -232,6 +233,7 @@ const MedicationCalculator: React.FC<Props> = ({ weight, medsList, ageYears=NaN 
     return 'mg/kg';
   }, [selectedMed]);
 
+  if (medsList[0]?.category==="ANTIMICROBIALS") return <PediatricAntimicrobialCalculator weight={weight}/>;
   if (medsList[0]?.name==="Midazolam (IV)") return <SeizureDose weight={weight}/>;
   if (medsList[0]?.name==="Epinephrine (IV/IO)") return <ResusDose weight={weight}/>;
   if (medsList[0]?.name==="Epinephrine (IM)" || medsList[0]?.category==="ANAPHYLAXIS") return <AnaphylaxisDose weight={weight}/>;
