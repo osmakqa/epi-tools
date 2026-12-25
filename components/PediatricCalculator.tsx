@@ -137,7 +137,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                   <p className="mt-2 text-[10px] text-slate-400">Full maintenance is a calculation, not necessarily the appropriate prescription for an unwell child.</p>
                 </div>
 
-                <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 space-y-4">
+                <div className="bg-slate-900 p-5 rounded-3xl border border-slate-800 space-y-4 shadow-xl">
                   <div>
                     <p className="text-[10px] text-slate-200 font-black uppercase tracking-widest">Dehydration severity</p>
                     <p className="text-[10px] text-slate-500">Select a category, then adjust the estimated percentage.</p>
@@ -153,7 +153,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                           ? severity === 'mild' ? 'bg-emerald-500/20 text-emerald-300 border-emerald-500'
                             : severity === 'moderate' ? 'bg-orange-500/20 text-orange-300 border-orange-500'
                             : 'bg-red-500/20 text-red-300 border-red-500'
-                          : 'bg-slate-950 text-slate-500 border-slate-700'}`}
+                          : 'bg-slate-900 text-slate-500 border-slate-800 hover:text-slate-300'}`}
                       >
                         <span className="block">{severity}</span>
                         <span className="block text-[9px] mt-1 opacity-70">{severity === 'severe' ? '≥10%' : `${dehydrationRanges[severity].min}–${dehydrationRanges[severity].max}%`}</span>
@@ -173,7 +173,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                       step="1"
                       value={dehydrationPercent}
                       onChange={e => setDehydrationPercent(Number(e.target.value))}
-                      className="w-full accent-blue-500"
+                      className="w-full h-2 bg-blue-950/40 rounded-lg appearance-none cursor-pointer accent-blue-600 active:accent-blue-500"
                       aria-label="Estimated dehydration percentage"
                     />
                     <div className="flex justify-between text-[10px] text-slate-500 font-bold">
@@ -192,7 +192,7 @@ const PediatricCalculator: React.FC<Props> = ({ initialDeepLink, onDeepLinkUsed 
                       value={priorBolus || ''}
                       onChange={e => setPriorBolus(Math.max(0, Number(e.target.value) || 0))}
                       placeholder="0"
-                      className="w-full rounded-xl border border-slate-700 bg-slate-950 p-3 text-white font-bold outline-none focus:border-blue-500"
+                      className="w-full bg-blue-950/30 border-2 border-blue-900/20 rounded-xl p-3 text-sm font-bold text-slate-200 outline-none focus:border-blue-500 transition-all shadow-inner"
                     />
                     <p className="mt-2 text-[10px] text-amber-300">Only deduct fluid the treating clinician determines should count toward deficit correction. Shock resuscitation and subsequent replacement must be reassessed separately.</p>
                   </div>
