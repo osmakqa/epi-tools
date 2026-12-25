@@ -34,6 +34,21 @@ const ParacetamolDose: React.FC<{weight:number;age:number}>=({weight,age})=>{
  <a className="text-xs text-blue-400 underline" href={oral?'https://www.dir.iwk.nshealth.ca/Home/DDGDetails/91a6c239-fe7b-e911-80f2-005056b200d2?PatientPopulation=Ped':'https://dailymed.nlm.nih.gov/dailymed/search.cfm?query=acetaminophen+injection'} target="_blank" rel="noopener noreferrer">{oral?'IWK pediatric dosing':'DailyMed acetaminophen injection'}</a>
  </div>;
 };
+const RefractoryEpi: React.FC<{weight:number}>=({weight})=>{
+ const [rate,setRate]=useState(0.5);
+ const valid=Number.isFinite(weight)&&weight>0;
+ // ASCIA hospital protocol: 1 mg in final 100 mL = 10 micrograms/mL.
+ const concentration=10;
+ const pump=weight*rate;
+ return <div className="space-y-2">
+ <p className="text-xs text-amber-200">Persistent respiratory or cardiovascular compromise despite 2 appropriate IM doses: urgent expert help, continuous monitoring and dedicated infusion pump. Continue IM treatment as indicated until infusion established.</p>
+ <p className="text-xs text-slate-300">Hospital protocol: 1 mg epinephrine in final 100 mL sodium chloride 0.9% (10 mcg/mL). Verify stock strength and final volume. Never administer this as an IV bolus.</p>
+ <p className="text-xs text-blue-300">Starting rate: {rate.toFixed(2)} mL/kg/hr · {(rate*concentration/60).toFixed(3)} mcg/kg/min</p>
+ <input aria-label="Starting infusion rate" type="range" min={0.5} max={1} step={0.05} value={rate} onChange={e=>setRate(Number(e.target.value))} className="w-full accent-blue-500"/>
+ <div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-3xl font-black">{valid?Number(pump.toFixed(2)):'—'} mL/hr</p><p className="text-xs">{valid?Number((pump*concentration/60).toFixed(3)):'—'} mcg/min</p></div>
+ <p className="text-xs text-slate-300">ASCIA starting range 0.5–1 mL/kg/hr (approximately 0.08–0.17 mcg/kg/min). Titrate to clinical response under expert supervision; monitor ECG, BP and SpO2. Use a dedicated line and anti-reflux precautions.</p>
+ </div>;
+};
 const AnaphylaxisDose: React.FC<{weight:number}>=({weight})=>{
  const [index,setIndex]=useState(0);
  const [chosen,setChosen]=useState(1);
@@ -45,11 +60,12 @@ const AnaphylaxisDose: React.FC<{weight:number}>=({weight})=>{
  {name:'Salbutamol nebulization — adjunct',min:2.5,max:5,cap:5,unit:'mg',fixed:true,note:'Persistent bronchospasm after IM epinephrine; select dose per age and local asthma protocol.',ref:'RCH anaphylaxis',url:'https://www.rch.org.au/clinicalguide/guideline_index/Anaphylaxis/'},
  {name:'Epinephrine nebulization — adjunct',min:5,max:5,cap:5,unit:'mg',fixed:true,note:'Upper airway obstruction; does not replace IM epinephrine.',ref:'ASCIA anaphylaxis',url:'https://allergy.org.au/hp/anaphylaxis/acute-management-guidelines/'},
  {name:'Isotonic crystalloid bolus',min:10,max:10,cap:Infinity,unit:'mL',note:'Circulatory compromise; reassess after each bolus.',ref:'RCUK anaphylaxis',url:'https://www.resus.org.uk/library/additional-guidance/guidance-anaphylaxis/emergency-treatment'},
- {name:'Epinephrine IV infusion — refractory',min:0,max:0,cap:0,unit:'',note:'Dedicated monitored infusion protocol required; no IV bolus or pump rate calculated here.',ref:'ASCIA refractory anaphylaxis',url:'https://allergy.org.au/hp/anaphylaxis/acute-management-guidelines/'}
+ {name:'Epinephrine IV infusion — refractory',min:0,max:0,cap:0,unit:'',note:'Dedicated monitored infusion protocol; titrate to response.',ref:'ASCIA refractory anaphylaxis',url:'https://allergy.org.au/hp/anaphylaxis/acute-management-guidelines/'}
  ];
  const item=items[index];const d=item.min===item.max?item.min:Math.max(item.min,Math.min(item.max,chosen));const valid=Number.isFinite(weight)&&weight>0&&index!==7;const result=Math.min(item.cap,item.fixed?d:weight*d);
  return <div className="bg-slate-900 p-2 rounded-xl border border-slate-800 space-y-2">
  <Dropdown label="Treatment" options={items.map(i=>i.name)} index={index} change={i=>{setIndex(i);setChosen(items[i].min)}}/>
+ {index===7&&<RefractoryEpi weight={weight}/>}
  {index!==7&&<><p className="text-xs text-blue-300">{d} {item.unit}{item.fixed?'':'/kg'}/dose · Reference: {item.min}{item.max!==item.min?'–'+item.max:''} {item.unit}{item.fixed?'':'/kg'}/dose</p>{item.max>item.min&&<input aria-label="Dose" type="range" min={item.min} max={item.max} step={index===4?0.5:0.1} value={d} onChange={e=>setChosen(Number(e.target.value))} className="w-full accent-blue-500"/>}<div className="bg-blue-600 rounded-xl p-2 text-center text-white"><p className="text-3xl font-black">{valid?Number(result.toFixed(3)):'—'} {item.unit}</p>{index===0&&<p>{valid?Number(result.toFixed(3)):'—'} mL (1 mg/mL)</p>}{Number.isFinite(item.cap)&&<p className="text-xs">Maximum {item.cap} {item.unit}/dose</p>}</div></>}
  <p className="text-xs text-slate-300">{item.note}</p><a href={item.url} target="_blank" rel="noopener noreferrer" className="text-xs text-blue-400 underline">{item.ref}</a>
  </div>;
